@@ -1,7 +1,17 @@
 # Arkentech Campaign Portal
 
-Open `index.html` in a modern browser, or run `python3 -m http.server 8000` in this directory and visit `http://localhost:8000`. The prototype runs without a build step.
+Open `index.html` in a modern browser or run `python3 -m http.server 8000` from this directory and visit `http://localhost:8000`. No build step is required.
 
-The four views cover the dashboard, campaign delivery, invoices and purchase orders. Use the account control in the sidebar to preview the administrator or one of four sample clients. Administrators can issue a purchase order with a client, campaign, quantity, unit rate and due date.
+Use the module menu at the top of the dashboard to switch views. The sidebar account button lists all active demo profiles. When a module has multiple active profiles, select one to continue.
 
-All records are examples. Newly created purchase orders are stored in the current browser. Account switching simulates the two views for UI review. A shared database and server-enforced authentication and authorization are needed before using real client records.
+| Module | Features | Default billing tabs |
+| --- | --- | --- |
+| Admin | Manage users and configuration, update campaign status, issue purchase orders | Both |
+| Client | Review campaigns and documents for the selected client only | Both |
+| MIS Team | Review delivery by channel and export campaign totals to CSV | Neither |
+| Client Success Manager | Review progress across clients and select a client to inspect campaigns | Both |
+| Campaigns Manager | Filter campaigns by status and update status from campaign details | Neither |
+
+In **Users**, add or edit demo profiles, assign modules, link a client, and deactivate profiles. The original administrator and the currently selected administrator keep their role and active status. In **Configuration**, change invoice and purchase order visibility independently for each non-admin module and set the default chart period. The chart covers the selected period. Campaign totals and the delivery export cover all sample deliveries.
+
+This is a UI prototype. Use fictional information only. Profiles, settings, campaign status changes and purchase orders are saved locally to the current browser. The account switcher simulates roles, and anyone with the preview can switch to Admin. Real client use requires authentication, server-side authorization, and shared storage.

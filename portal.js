@@ -1,4 +1,9 @@
 const paths = {
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3.5 3.5 0 0 1 0 7m2 2a5 5 0 0 1 4 5v1"/>',
+  configuration:'<path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',
+  edit:'<path d="m16 4 4 4M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z"/>',
+  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+  report:'<path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/>',
   panel:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
   dashboard:'<rect x="3" y="3" width="7" height="7" rx="1.7"/><rect x="14" y="3" width="7" height="7" rx="1.7"/><rect x="3" y="14" width="7" height="7" rx="1.7"/><rect x="14" y="14" width="7" height="7" rx="1.7"/>',
   campaigns:'<path d="m4 10 15-6v15L4 14zM6 15l1 5h4l-2-5M22 9v5"/>',
@@ -18,7 +23,7 @@ const paths = {
   sliders:'<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 const icon = (name,size=19) => '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||'')+'</svg>';
-const tabs = {dashboard:'Dashboard',campaigns:'Campaigns',invoices:'Invoices',orders:'Purchase Orders'};
+const tabs = {dashboard:'Dashboard',campaigns:'Campaigns',invoices:'Invoices',orders:'Purchase Orders',users:'Users',configuration:'Configuration'};
 const escapeHtml = value => String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const cash = value=> new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:Number.isInteger(value)?0:2}).format(value);
 const dateText = (key,options={month:'short',day:'numeric'})=> new Date(key+'T12:00:00').toLocaleDateString('en-US', options);
@@ -26,7 +31,7 @@ const findCampaign = id=>campaigns.find(c=>c.id===id);
 const $ = id=>document.getElementById(id);
 const dialog=$('dialog'), modal=$('modal');
 const storagePrefix='arkentech.portal.order.v1.';
-let account='Administrator', tab='dashboard', filter='All', query='', days=30;
+let tab='dashboard', filter='All', query='', days=workspace.period;
 let selected=dayKey(today), month=new Date(today.getFullYear(),today.getMonth(),1);
 function storedOrders(){
   const rows=Object.keys(localStorage).filter(key=>key.startsWith(storagePrefix)).map(key=>JSON.parse(localStorage.getItem(key)));
@@ -34,28 +39,40 @@ function storedOrders(){
 }
 let orders=[];
 try{orders=storedOrders()}catch{ /* Sample records remain available when storage is disabled. */ }
-try{const saved=sessionStorage.getItem('arkentech.demo.account');if(clients.includes(saved))account=saved}catch{}
-const visibleCampaigns=()=>campaigns.filter(c=>account==='Administrator'||c.client===account);
-const documents=()=>[...orders,...sampleDocs].filter(d=>visibleCampaigns().some(c=>c.id===d.campaign)).sort((a,b)=>b.issued.localeCompare(a.issued)||(b.createdAt||0)-(a.createdAt||0));
+const visibleCampaigns=()=>campaigns.filter(c=>currentUser.role!=='client'||c.client===currentUser.client);
+const documents=()=>[...orders,...sampleDocs].filter(d=>canView(docType(d)) && visibleCampaigns().some(c=>c.id===d.campaign)).sort((a,b)=>b.issued.localeCompare(a.issued)||(b.createdAt||0)-(a.createdAt||0));
 const docType=d=>d.id.startsWith('INV')?'invoices':'orders';
 const badge=s=>'<span class="badge '+s.toLowerCase()+'"><i></i>'+escapeHtml(s)+'</span>';
 const tile=(name,color)=>'<span class="tile '+color+'">'+icon(name)+'</span>';
 function route(){
   const key=location.hash.slice(1);
-  tab=tabs[key]?key:'dashboard';
+  if(dialog.open)dialog.close();
+  tab=canView(key)?key:'dashboard';
+  if(key && key!==tab && key!=='main')history.replaceState(null,'','#dashboard');
   filter='All';query='';render();
 }
-function navigate(key,nextFilter='All'){
+function navigate(key,nextFilter='All',nextQuery=''){
+  if(!canView(key))return;
   if(location.hash!=='#'+key)history.pushState(null,'','#'+key);
-  tab=key;filter=nextFilter;query='';render();window.scrollTo(0,0);
+  tab=key;filter=nextFilter;query=nextQuery;render();window.scrollTo(0,0);
 }
 function render(){
   document.title=tabs[tab]+' · Arkentech Portal';
   $('crumb').textContent=tabs[tab];
-  $('navigation').innerHTML=Object.entries(tabs).map(([key,title])=>'<a href="#'+key+'" aria-label="'+title+'" '+(key===tab?'aria-current="page"':'')+'>'+icon(key)+'<span>'+title+'</span></a>').join('');
-  $('account').innerHTML='<span class="avatar">'+(account==='Administrator'?'AD':account.split(' ').map(s=>s[0]).join(''))+'</span><span><strong>'+escapeHtml(account)+'</strong><small>Switch demo account</small></span>'+icon('switch',16);
-  const subtitles={dashboard:today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}),campaigns:'Track campaign status and lead delivery.',invoices:'Review invoices issued to each client.',orders:'Review purchase orders by campaign and client.'};
-  $('main').innerHTML='<div class="heading"><div><h1>'+tabs[tab]+'</h1><p>'+subtitles[tab]+'</p></div>'+(account==='Administrator'&&(tab==='dashboard'||tab==='orders')?'<button class="primary" data-action="create">'+icon('plus',17)+'Create purchase order</button>':'')+'</div>'+(tab==='dashboard'?dashboard():listPage());
+  $('navigation').innerHTML=Object.entries(tabs).filter(([key])=>canView(key)).map(([key,title])=>'<a href="#'+key+'" aria-label="'+title+'" '+(key===tab?'aria-current="page"':'')+'>'+icon(key)+'<span>'+title+'</span></a>').join('');
+  const roleName=roles[currentUser.role][0];
+  $('module').innerHTML=icon(roles[currentUser.role][2],16)+'<span>'+roleName+'</span>'+icon('down',15);
+  $('module').setAttribute('aria-label','Switch module, current module '+roleName);
+  $('account').innerHTML='<span class="avatar">'+initials(currentUser.name)+'</span><span><strong>'+escapeHtml(currentUser.name)+'</strong><small>Switch demo account</small></span>'+icon('switch',16);
+  const subtitles={
+    dashboard:(currentUser.client?escapeHtml(currentUser.client)+' · ':'')+today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}),
+    campaigns:canManage()?'Select a campaign to review delivery or change its status.':'Track campaign status and lead delivery.',
+    invoices:'Review invoices by campaign.',orders:'Review purchase orders by campaign and client.',
+    users:'Manage demo profiles and assign each user to a module.',
+    configuration:'Choose which billing tabs each module can view in this browser.'
+  };
+  const content=tab==='dashboard'?dashboard():tab==='configuration'?configuration():listPage();
+  $('main').innerHTML='<div class="heading"><div><h1>'+tabs[tab]+'</h1><p>'+subtitles[tab]+'</p></div>'+headingAction(tab)+'</div>'+content;
 }
 const flatNumber=n=>n.toLocaleString('en-US');
 function metrics(){
@@ -66,6 +83,9 @@ function metrics(){
     ['Invoices',inv.length,'invoices','All',inv.filter(d=>d.status==='Outstanding').length+' outstanding','invoices','purple'],
     ['Purchase orders',po.length,'orders','All','Total '+cash(po.reduce((n,d)=>n+d.amount,0)),'orders','orange']
   ];
+  const delivered=cs.reduce((sum,c)=>sum+c.delivered,0), target=cs.reduce((sum,c)=>sum+c.target,0);
+  if(!canView('invoices'))cards[2]=['Delivered leads',delivered,'campaigns','All','Of '+flatNumber(target)+' targeted','report','purple'];
+  if(!canView('orders'))cards[3]=['Remaining leads',target-delivered,'campaigns','All',Math.round(100*delivered/target)+'% delivered','layers','orange'];
   return '<div class="metrics">'+cards.map(([label,n,key,f,sub,ic,color],i)=>'<button class="metric '+(i===0?'featured':'')+'" data-go="'+key+'" data-filter="'+f+'"><span class="metric-top">'+tile(ic,color)+'<span>'+label+'</span></span><strong>'+flatNumber(n)+'</strong><small>'+sub+'</small></button>').join('')+'</div>';
 }
 function chart(){
@@ -100,13 +120,20 @@ function docRow(d){
   return '<button class="doc-row" data-doc="'+d.id+'">'+tile(inv?'invoices':'orders',inv?'purple':'orange')+'<span><strong>'+d.id+'</strong><small>'+findCampaign(d.campaign).client+'</small></span><b>'+cash(d.amount)+'</b></button>';
 }
 function dashboard(){
-  return metrics()+'<div class="columns"><div class="stack">'+chart()+'<section class="card"><div class="card-head"><h2>Campaign overview</h2><button class="link" data-go="campaigns">View all '+icon('arrow',15)+'</button></div>'+campaignTable(visibleCampaigns().slice(0,4),true)+'</section></div><div class="stack">'+calendar()+'<section class="card"><div class="card-head"><h2>Recent documents</h2></div><div class="docs">'+documents().slice(0,3).map(docRow).join('')+'</div></section></div></div>';
+  const summary=['success','mis'].includes(currentUser.role)?breakdown():'';
+  const overview='<section class="card"><div class="card-head"><h2>Campaign overview</h2><button class="link" data-go="campaigns">View all '+icon('arrow',15)+'</button></div>'+campaignTable(visibleCampaigns().slice(0,4),true)+'</section>';
+  const billing=billingTabs.some(canView);
+  const recent=billing?'<section class="card"><div class="card-head"><h2>Recent documents</h2></div><div class="docs">'+(documents().slice(0,3).map(docRow).join('')||'<p class="intro">No documents yet.</p>')+'</div></section>':'';
+  const manager=currentUser.role==='manager';
+  return metrics()+'<div class="columns"><div class="stack">'+summary+(manager?overview+chart():chart()+overview)+'</div><div class="stack">'+
+    (manager||!billing?statusPanel():'')+(billing?calendar()+recent:'')+'</div></div>';
 }
 function listPage(){
-  const options=tab==='campaigns'?['All','Live','Paused','Completed','Scheduled']:tab==='invoices'?['All','Outstanding','Paid']:['All','Issued'];
-  return '<section class="card list"><div class="list-tools"><label class="input-icon">'+icon('search',17)+'<input id="query" type="search" autocomplete="off" placeholder="Search '+tabs[tab].toLowerCase()+'" aria-label="Search '+tabs[tab].toLowerCase()+'"></label><label class="filter">'+icon('sliders',16)+'<select aria-label="Filter by status" id="filter">'+options.map(s=>'<option value="'+s+'" '+(s===filter?'selected':'')+'>'+(s==='All'?'All statuses':s)+'</option>').join('')+'</select></label></div><div id="results">'+listResults()+'</div></section>';
+  const options=tab==='users'?['All','Active','Inactive']:tab==='campaigns'?['All',...statuses]:tab==='invoices'?['All','Outstanding','Paid']:['All','Issued'];
+  return '<section class="card list"><div class="list-tools"><label class="input-icon">'+icon('search',17)+'<input id="query" value="'+escapeHtml(query)+'" type="search" autocomplete="off" placeholder="Search '+tabs[tab].toLowerCase()+'" aria-label="Search '+tabs[tab].toLowerCase()+'"></label><label class="filter">'+icon('sliders',16)+'<select aria-label="Filter by status" id="filter">'+options.map(s=>'<option value="'+s+'" '+(s===filter?'selected':'')+'>'+(s==='All'?'All statuses':s)+'</option>').join('')+'</select></label></div><div id="results">'+listResults()+'</div></section>';
 }
 function listResults(){
+  if(tab==='users')return isAdmin()?userRows():empty();
   const q=query.trim().toLowerCase();
   if(tab==='campaigns'){
     const rows=visibleCampaigns().filter(c=>(filter==='All'||filter===c.status)&&[c.name,c.id,c.client,c.channel].join(' ').toLowerCase().includes(q));
@@ -131,14 +158,12 @@ function showCampaign(id){
   const c=visibleCampaigns().find(c=>c.id===id);
   if(!c)return;
   const docs=documents().filter(d=>d.campaign===id);
-  openDialog(c.name,'<div class="detail-banner"><strong>'+c.id+'</strong>'+badge(c.status)+'</div><dl>'+field('Client',c.client)+field('Channel',c.channel)+field('Delivered leads',c.delivered)+field('Target leads',c.target)+'</dl><h3 class="minor">Campaign documents</h3>'+(docs.map(docRow).join('')||'<p>No documents issued yet.</p>'));
-}
-function switcher(){
-  openDialog('Switch demo account','<p class="intro">Preview the workspace as an administrator or a client.</p>'+['Administrator',...clients].map(a=>'<button class="option" data-account="'+a+'">'+tile(a==='Administrator'?'layers':'campaigns',a==='Administrator'?'blue':'purple')+'<span><strong>'+a+'</strong><small>'+(a==='Administrator'?'All campaigns and billing documents':'Client view')+'</small></span>'+(a===account?icon('check'):'')+'</button>').join(''));
+  const related=billingTabs.some(canView)?'<h3 class="minor">Campaign documents</h3>'+(docs.map(docRow).join('')||'<p>No documents issued yet.</p>'):'';
+  openDialog(c.name,'<div class="detail-banner"><strong>'+c.id+'</strong>'+badge(c.status)+'</div><dl>'+field('Client',c.client)+field('Channel',c.channel)+field('Delivered leads',c.delivered)+field('Target leads',c.target)+'</dl>'+campaignControls(c)+related);
 }
 function campaignOptions(client){return campaigns.filter(c=>c.client===client).map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('')}
 function createOrder(){
-  if(account!=='Administrator')return;
+  if(!isAdmin())return;
   openDialog('Create purchase order','<form id="po-form"><label>Client<select name="client">'+clients.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label>Campaign<select name="campaign">'+campaignOptions(clients[0])+'</select></label><div class="form-pair"><label>Quantity<input name="qty" type="number" min="1" max="1000000" step="1" value="1" required></label><label>Unit rate (USD)<input name="rate" type="number" min="0.01" max="1000000" step="0.01" placeholder="0.00" required></label></div><label>Due date<input name="due" type="date" min="'+dayKey(today)+'" required></label><label>Notes (optional)<textarea name="notes" maxlength="1000" rows="2"></textarea></label><div class="total"><span>Order total</span><strong id="order-total">$0</strong></div><p class="error" id="form-error" role="alert"></p><div class="actions"><button type="button" class="secondary" data-close>Cancel</button><button type="submit" class="primary">Create purchase order</button></div></form>');
 }
 function matches(search){
@@ -157,7 +182,6 @@ document.addEventListener('click',event=>{
   if(!button){if(event.target===dialog)dialog.close();return}
   const d=button.dataset;
   if(button.id==='account')switcher();
-  else if(d.account){account=d.account;try{sessionStorage.setItem('arkentech.demo.account',account)}catch{}dialog.close();filter='All';query='';render()}
   else if(d.go)navigate(d.go,d.filter||'All');
   else if(d.action==='create')createOrder();
   else if(d.action==='search')searchWorkspace();
@@ -184,7 +208,7 @@ document.addEventListener('submit',event=>{
   if(event.target.id!=='po-form')return;
   event.preventDefault();
   const form=event.target, f=form.elements;
-  if(account!=='Administrator'||!form.reportValidity()||findCampaign(f.campaign.value)?.client!==f.client.value)return;
+  if(!isAdmin()||!form.reportValidity()||findCampaign(f.campaign.value)?.client!==f.client.value)return;
   const qty=Number(f.qty.value),rate=Number(f.rate.value);
   const bytes=crypto.getRandomValues(new Uint8Array(5));
   const id='PO-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();

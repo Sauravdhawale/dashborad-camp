@@ -80,3 +80,56 @@ form {display:grid;gap:13px}form label {display:grid;gap:5px;font-size:12px;font
 @media(max-width:700px){.shell{display:block}.sidebar{height:auto;position:relative;display:grid;grid-template-columns:1fr auto;padding:13px 15px 8px;border-right:0;border-bottom:1px solid var(--line);gap:12px}.brand{width:136px;margin:0}.workspace,.navlabel,header .crumb,.account>span:nth-child(2),.account>svg{display:none}.account{grid-column:2;grid-row:1;border:0;padding:0}.sidebar nav{grid-column:1/-1;display:flex;gap:2px;justify-content:space-between}nav a{padding:8px 6px;font-size:11px;gap:5px}nav a svg{width:15px}header{padding-inline:16px;height:40px;justify-content:flex-end}.search kbd{display:none}main{padding:19px 14px 30px}.heading{margin-bottom:17px}.heading p{font-size:11px}.primary{padding:10px;font-size:11px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}.metric>strong{font-size:30px}.metric-top{font-size:12px}.stack,.columns{gap:14px}.chart-card{padding-bottom:16px}.card-head{padding:16px}.record strong{font-size:11px}.columns>.stack:nth-child(2){grid-template-columns:1fr}.list-tools{padding:12px}.input-icon{min-width:0}.filter{flex:none}}
 @media(max-width:390px){nav a{font-size:10px;gap:3px}.metric{padding:12px}.heading{align-items:flex-start}.heading .primary{max-width:136px}.record .tile{display:none}.progress{width:53px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Module switcher and administration */
+[hidden] {display:none!important}
+.sidebar {overflow-y:auto}
+#module {display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-weight:620}
+#module svg:first-child {color:var(--brand)}
+#module:hover,.option:hover {background:var(--canvas)}
+.option:disabled {cursor:default;opacity:.55}
+.option span,.person span,.account span {min-width:0;overflow-wrap:anywhere}
+.avatar,.work-icon {flex:none}
+.account>span:nth-child(2) {flex:1}
+nav a[href="#users"] {margin-top:16px;position:relative}
+nav a[href="#users"]::before {content:"";position:absolute;inset:-11px 4px auto;height:1px;background:var(--line)}
+.person {display:flex;align-items:center;gap:10px}
+.directory .person {white-space:normal;min-width:155px;max-width:320px}
+.badge.active {color:#167552;background:#e4f5ec}
+#config-form {grid-template-columns:minmax(0,1fr);gap:18px}
+.access td,.access th {padding-block:13px}
+.access td:not(:first-child),.access th:not(:first-child) {text-align:center;width:23%}
+.access input {width:17px;height:17px;accent-color:var(--brand);cursor:pointer;vertical-align:middle}
+.access input:disabled {cursor:default}
+.note {border-top:1px solid var(--line);padding:16px 20px;line-height:1.6}
+.status-form {margin-top:20px;grid-template-columns:1fr auto;align-items:end}
+.status-form .error {grid-column:1/-1}
+@media(max-width:700px){
+  .sidebar {grid-template-columns:minmax(0,1fr) auto;overflow:visible}
+  .sidebar nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .sidebar nav:has(a:nth-child(4):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sidebar nav:has(a:nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  nav a {justify-content:center;text-align:center;padding:8px 2px}
+  nav a[href="#users"] {margin:0}
+  nav a[href="#users"]::before,.crumb b,.crumb strong {display:none}
+  header {height:52px;justify-content:space-between}
+  header .crumb {display:flex}
+  #module {font-size:11px;gap:5px}
+  .search {font-size:0;gap:0;padding:8px}
+  .heading .primary {flex:none;max-width:135px}
+  .directory tr {display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px 14px;gap:5px 8px;border-top:1px solid var(--line)}
+  .directory thead {display:none}
+  .directory td {padding:0;border:none;white-space:normal}
+  .directory td:nth-child(4) {grid-column:2;grid-row:1}
+  .directory td:nth-child(5) {grid-column:2;grid-row:2/4;text-align:right}
+  .directory td:nth-child(2),.directory td:nth-child(3) {grid-column:1;margin-left:44px;font-size:11px;color:var(--muted)}
+  .access {white-space:normal}
+  .access .tile {display:none}
+  .access th,.access td {padding-inline:6px}
+  .access strong {font-size:11px}
+  .access td:first-child,.access th:first-child {padding-left:12px}
+  .note {padding:14px}
+  .status-form {gap:7px}
+  .list-tools:has([placeholder="Search users"]) {flex-wrap:wrap}
+  .list-tools:has([placeholder="Search users"]) .input-icon {flex:1;min-width:125px}
+}

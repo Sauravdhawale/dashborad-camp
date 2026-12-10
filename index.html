@@ -7,6 +7,7 @@
   <title>Dashboard · Arkentech Portal</title>
   <link rel="stylesheet" href="portal.css">
   <script defer src="data.js"></script>
+  <script defer src="workspace.js"></script>
   <script defer src="portal.js"></script>
 </head>
 <body>
@@ -22,7 +23,7 @@
       <button id="account" aria-label="Switch demo account" class="account" aria-haspopup="dialog"></button>
     </aside>
     <div class="page">
-      <header><div class="crumb"><span data-icon="panel"></span><span>Workspace</span><b>/</b><strong id="crumb"></strong></div><button class="search" data-action="search"><span data-icon="search"></span>Search workspace<kbd>/</kbd></button></header>
+      <header><div class="crumb"><button id="module" aria-haspopup="dialog" aria-label="Switch module"></button><b>/</b><strong id="crumb"></strong></div><button class="search" data-action="search"><span data-icon="search"></span>Search workspace<kbd>/</kbd></button></header>
       <main id="main" tabindex="-1"></main>
     </div>
   </div>
