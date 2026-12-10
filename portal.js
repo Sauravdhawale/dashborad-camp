@@ -58,11 +58,8 @@ function navigate(key,nextFilter='All',nextQuery=''){
 }
 function render(){
   document.title=tabs[tab]+' · Arkentech Portal';
-  $('crumb').textContent=tabs[tab];
+  renderModules();
   $('navigation').innerHTML=Object.entries(tabs).filter(([key])=>canView(key)).map(([key,title])=>'<a href="#'+key+'" aria-label="'+title+'" '+(key===tab?'aria-current="page"':'')+'>'+icon(key)+'<span>'+title+'</span></a>').join('');
-  const roleName=roles[currentUser.role][0];
-  $('module').innerHTML=icon(roles[currentUser.role][2],16)+'<span>'+roleName+'</span>'+icon('down',15);
-  $('module').setAttribute('aria-label','Switch module, current module '+roleName);
   $('account').innerHTML='<span class="avatar">'+initials(currentUser.name)+'</span><span><strong>'+escapeHtml(currentUser.name)+'</strong><small>Switch demo account</small></span>'+icon('switch',16);
   const subtitles={
     dashboard:(currentUser.client?escapeHtml(currentUser.client)+' · ':'')+today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}),

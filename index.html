@@ -23,7 +23,13 @@
       <button id="account" aria-label="Switch demo account" class="account" aria-haspopup="dialog"></button>
     </aside>
     <div class="page">
-      <header><div class="crumb"><button id="module" aria-haspopup="dialog" aria-label="Switch module"></button><b>/</b><strong id="crumb"></strong></div><button class="search" data-action="search"><span data-icon="search"></span>Search workspace<kbd>/</kbd></button></header>
+      <header>
+        <div class="module-bar" role="group" aria-labelledby="module-label">
+          <span id="module-label" class="kicker">Modules</span>
+          <div id="modules"></div>
+        </div>
+        <button class="search" data-action="search" aria-label="Search workspace" title="Search workspace (/)"><span data-icon="search"></span>Search workspace<kbd>/</kbd></button>
+      </header>
       <main id="main" tabindex="-1"></main>
     </div>
   </div>

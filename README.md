@@ -2,7 +2,7 @@
 
 Open `index.html` in a modern browser or run `python3 -m http.server 8000` from this directory and visit `http://localhost:8000`. No build step is required.
 
-Use the module menu at the top of the dashboard to switch views. The sidebar account button lists all active demo profiles. When a module has multiple active profiles, select one to continue.
+Select any of the five visible module buttons at the top of every page to switch views. The active module is highlighted in red. The sidebar account button lists all active demo profiles. When a module has multiple active profiles, select one to continue.
 
 | Module | Features | Default billing tabs |
 | --- | --- | --- |

@@ -63,14 +63,13 @@ function switcher(role) {
       ${u.id===currentUser.id?icon('check'):''}</button>`;
   }).join(''));
 }
-function moduleSelector() {
-  openDialog('Switch module','<p class="intro">Preview the portal with a demo account.</p>'+
-    Object.entries(roles).map(([key,[label,desc,symbol,color]])=>{
-      const enabled=workspace.users.some(u=>u.active && u.role===key);
-      return `<button class="option" data-module="${key}" ${enabled?'':'disabled'}>${tile(symbol,color)}
-        <span><strong>${label}</strong><small>${enabled?desc:'No active users'}</small></span>
-        ${icon(currentUser.role===key?'check':'right',17)}</button>`;
-    }).join(''));
+function renderModules() {
+  $('modules').innerHTML=Object.entries(roles).map(([key,[label,description,symbol]])=>{
+    const enabled=workspace.users.some(u=>u.active && u.role===key);
+    const hint=enabled?description:'No active users. Assign a user from the Admin module.';
+    return `<button type="button" data-module="${key}" aria-pressed="${currentUser.role===key}"
+      title="${hint}" ${enabled?'':'disabled'}>${icon(symbol,17)}<span>${label}</span></button>`;
+  }).join('');
 }
 function changeUser(id) {
   const user=workspace.users.find(u=>u.id===id && u.active);
@@ -80,6 +79,7 @@ function changeUser(id) {
   days=workspace.period;
   dialog.close();
   navigate('dashboard');
+  $('main').focus({preventScroll:true});
 }
 function saveWorkspace(patch, message) {
   const next={...workspace,...patch};
@@ -211,11 +211,10 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if (!button) return;
   const d=button.dataset;
-  if (button.id==='module') moduleSelector();
-  else if (d.module) {
+  if (d.module) {
     const users=workspace.users.filter(u=>u.active && u.role===d.module);
     if (users.length===1) changeUser(users[0].id);
-    else switcher(d.module);
+    else if (users.length) switcher(d.module);
   } else if (d.account) changeUser(d.account);
   else if (d.action==='add-user') userForm();
   else if (d.edit) userForm(d.edit);
