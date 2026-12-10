@@ -54,9 +54,12 @@ function applyStatuses() {
 }
 applyStatuses();
 
-function switcher(role) {
+function switcher(role,showSettings=false) {
   const users=workspace.users.filter(u=>u.active && (!role || role===u.role));
-  openDialog('Switch demo account',users.map(u=>{
+  const settings=showSettings && isAdmin()?['users','configuration'].map(key=>
+    `<button class="option" data-go="${key}">${tile(key,'blue')}<strong>${tabs[key]}</strong>${icon('right',16)}</button>`
+  ).join('')+'<h3 class="minor">Demo accounts</h3>':'';
+  openDialog(settings?'Admin settings':'Select demo account',settings+users.map(u=>{
     const [label,,symbol,color]=roles[u.role];
     return `<button class="option" data-account="${u.id}">${tile(symbol,color)}
       <span><strong>${escapeHtml(u.name)}</strong><small>${label}${u.client?' · '+escapeHtml(u.client):''}</small></span>

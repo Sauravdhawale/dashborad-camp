@@ -12,27 +12,17 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div class="shell">
-    <aside class="sidebar">
-      <a class="brand" href="#dashboard" aria-label="Arkentech dashboard">
-        <img src="assets/arkentech-solutions.svg" alt="Arkentech Solutions" width="8396" height="3323">
-      </a>
-      <div class="workspace"><span class="work-icon" data-icon="layers"></span><div><strong>Campaign portal</strong><small>Demo workspace</small></div></div>
-      <div class="kicker navlabel">Workspace</div>
-      <nav id="navigation" aria-label="Main navigation"></nav>
-      <button id="account" aria-label="Switch demo account" class="account" aria-haspopup="dialog"></button>
-    </aside>
-    <div class="page">
-      <header>
-        <div class="module-bar" role="group" aria-labelledby="module-label">
-          <span id="module-label" class="kicker">Modules</span>
-          <div id="modules"></div>
-        </div>
-        <button class="search" data-action="search" aria-label="Search workspace" title="Search workspace (/)"><span data-icon="search"></span>Search workspace<kbd>/</kbd></button>
-      </header>
-      <main id="main" tabindex="-1"></main>
+  <header>
+    <a class="brand" href="#dashboard" aria-label="Arkentech dashboard">
+      <img src="assets/arkentech-solutions.svg" alt="Arkentech Solutions" width="8396" height="3323">
+    </a>
+    <nav id="modules" aria-label="Modules"></nav>
+    <div class="tools">
+      <button class="search" data-action="search" aria-label="Search workspace" title="Search workspace (/)"><span data-icon="search"></span></button>
+      <button id="account" aria-label="Demo account" class="account" aria-haspopup="dialog"></button>
     </div>
-  </div>
+  </header>
+  <main id="main" tabindex="-1"></main>
   <dialog id="dialog" aria-labelledby="dialog-title"><div id="modal"></div></dialog>
   <div id="toast" role="status"></div>
 </body>

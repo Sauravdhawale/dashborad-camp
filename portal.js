@@ -57,10 +57,13 @@ function navigate(key,nextFilter='All',nextQuery=''){
   tab=key;filter=nextFilter;query=nextQuery;render();window.scrollTo(0,0);
 }
 function render(){
-  document.title=tabs[tab]+' · Arkentech Portal';
+  const title=tab==='dashboard'?roles[currentUser.role][0]+' dashboard':tabs[tab];
+  document.title=title+' · Arkentech Portal';
   renderModules();
-  $('navigation').innerHTML=Object.entries(tabs).filter(([key])=>canView(key)).map(([key,title])=>'<a href="#'+key+'" aria-label="'+title+'" '+(key===tab?'aria-current="page"':'')+'>'+icon(key)+'<span>'+title+'</span></a>').join('');
-  $('account').innerHTML='<span class="avatar">'+initials(currentUser.name)+'</span><span><strong>'+escapeHtml(currentUser.name)+'</strong><small>Switch demo account</small></span>'+icon('switch',16);
+  const accountLabel=isAdmin()?'Admin settings and demo account':'Demo account';
+  $('account').title=accountLabel;
+  $('account').setAttribute('aria-label',accountLabel);
+  $('account').innerHTML='<span class="avatar">'+initials(currentUser.name)+'</span>'+icon('down',15);
   const subtitles={
     dashboard:(currentUser.client?escapeHtml(currentUser.client)+' · ':'')+today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}),
     campaigns:canManage()?'Select a campaign to review delivery or change its status.':'Track campaign status and lead delivery.',
@@ -69,7 +72,8 @@ function render(){
     configuration:'Choose which billing tabs each module can view in this browser.'
   };
   const content=tab==='dashboard'?dashboard():tab==='configuration'?configuration():listPage();
-  $('main').innerHTML='<div class="heading"><div><h1>'+tabs[tab]+'</h1><p>'+subtitles[tab]+'</p></div>'+headingAction(tab)+'</div>'+content;
+  const back=tab==='dashboard'?'':'<button class="link back" data-go="dashboard">'+icon('left',15)+'Back to '+roles[currentUser.role][0]+'</button>';
+  $('main').innerHTML=back+'<div class="heading"><div><h1>'+title+'</h1><p>'+subtitles[tab]+'</p></div>'+headingAction(tab)+'</div>'+content;
 }
 const flatNumber=n=>n.toLocaleString('en-US');
 function metrics(){
@@ -178,8 +182,8 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button){if(event.target===dialog)dialog.close();return}
   const d=button.dataset;
-  if(button.id==='account')switcher();
-  else if(d.go)navigate(d.go,d.filter||'All');
+  if(button.id==='account')switcher(currentUser.role,true);
+  else if(d.go){if(dialog.open)dialog.close();navigate(d.go,d.filter||'All')}
   else if(d.action==='create')createOrder();
   else if(d.action==='search')searchWorkspace();
   else if(d.doc)showDoc(d.doc);
