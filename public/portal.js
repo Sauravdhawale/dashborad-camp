@@ -73,7 +73,7 @@ function signIn(msg=''){
  if(sample&&location.hash!=='#login')history.replaceState(null,'',location.pathname+'#login');
  state=null;dialog.close();dialog.replaceChildren();byId('profile').replaceChildren();byId('view').replaceChildren();byId('modules').replaceChildren();byId('app').hidden=true;byId('main').replaceChildren();byId('login').hidden=false;
  document.title='Sign in · Arkentech Solutions';
- setAuth('login');byId('auth-message').textContent=msg;
+ previewTrend(30);setAuth('login');byId('auth-message').textContent=msg;
 }
 function setAuth(mode){
  authMode=mode;
@@ -88,12 +88,17 @@ function setAuth(mode){
  byId('password-label').hidden=byId('password').disabled=mode==='recover';
  byId('password').value='';byId('password').type='password';byId('password').minLength=mode==='login'?1:10;
  byId('password').autocomplete=mode==='login'?'current-password':'new-password';
+ byId('password-label').parentElement.hidden=mode==='recover';
  byId('forgot').hidden=mode!=='login';
  byId('activate').dataset.auth=mode==='login'?'activate':'login';
  byId('activate').textContent=mode==='login'?'Activate your account':'Back to sign in';
  byId('signin').innerHTML=verb+icon('arrow');byId('auth-message').textContent='';
  if(sample){
-  byId('auth-copy').textContent='Preview mode. No sign-in required.';
+  byId('auth-copy').textContent='Explore a sample campaign workspace.';
+  byId('forgot').hidden=byId('signin').hidden=true;
+  byId('access-help').textContent='Demo only. No sign-in required.';
+  byId('auth').elements.email.placeholder='admin@example.com';
+  byId('password').placeholder='••••••••••••';
   byId('auth').querySelectorAll('input,button').forEach(e=>e.disabled=true);
   byId('activate').hidden=true;byId('sample').hidden=false;
  }
@@ -101,6 +106,7 @@ function setAuth(mode){
 function activate(data){
  if(!data.user)return signIn('Please sign in again.');
  if(sample&&location.hash)history.replaceState(null,'',location.pathname);
+ clearInterval(previewTrend.timer);
  state=data;chartDays=data.period;role=data.user.role;client=data.user.client;byId('login').hidden=true;byId('app').hidden=false;
  go('');
 }
@@ -296,6 +302,59 @@ function report(){
  const csv=rows.map(row=>row.map(x=>'"'+(/^[\s]*[=+@-]/.test(x)?"'":'')+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Delivery-'+state.today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
+// Public illustration. Never request workspace records before a verified login.
+const illustration=[18,23,21,27,19,24,28,32,28,30,38,39,32,34,28,35,43,47,42,50,39,38,41,46,44,52,56,48,54,62];
+function previewTrend(days){
+ const values=illustration.slice(-days);
+ const sum=values.reduce((a,b)=>a+b,0);
+ const baseline=days===7?illustration.slice(-14,-7).reduce((a,b)=>a+b,0):928;
+ byId('trend-value').textContent=sum.toLocaleString('en-US');
+ byId('trend-growth').textContent='↗ '+Math.round(100*(sum/baseline-1))+'%';
+ byId('trend-growth').title='Compared with the previous '+days+' days';
+ document.querySelectorAll('[data-action="trend"]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.id)===days)));
+ const points=values.map((v,i)=>[600*i/(days-1),170-v*2.35]);
+ const line=points.reduce((path,[x,y],i)=>{
+  if(!i)return 'M'+x+' '+y;
+  const [lastX,lastY]=points[i-1],dx=(x-lastX)*.45;
+  return path+' C'+(lastX+dx)+' '+lastY+' '+(x-dx)+' '+y+' '+x+' '+y;
+ },'');
+ const ticks=days===7?[0,1,2,3,4,5,6]:[0,5,10,15,20,25,29];
+ byId('trend-graphic').innerHTML=`
+  <svg viewBox="0 0 600 174" preserveAspectRatio="none" role="img" aria-label="Illustrative lead totals over ${days} days, up from ${values[0]} to ${values.at(-1)} per day">
+    <defs>
+      <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#ff485e" stop-opacity=".42"/><stop offset="1" stop-color="#fc243f" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="trendLine"><stop stop-color="#ed243f"/><stop offset="1" stop-color="#ff827e"/></linearGradient>
+    </defs>
+    <path d="M0 20H600 M0 70H600 M0 120H600 M0 170H600" stroke="#ffffff18" stroke-dasharray="4 6"/>
+    <path class="demo-area" d="${line} V170 H0 Z" fill="url(#trendFill)"/>
+    <path class="demo-line" d="${line}" fill="none" stroke="url(#trendLine)" stroke-width="3" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="trend-days">${ticks.map(i=>'<span>Day '+(i+1)+'</span>').join('')}</div>
+  <div class="tracker" aria-hidden="true"><span></span></div>`;
+ const marker=byId('trend-graphic').querySelector('.tracker');
+ const move=i=>{
+  marker.dataset.edge=points[i][0]<54?'left':points[i][0]>546?'right':'';
+  marker.style.left=points[i][0]/6+'%';
+  marker.style.top=points[i][1]/1.74+'%';
+  marker.querySelector('span').textContent=values[i]+' leads';
+ };
+ let i=days===7?4:17;
+ move(i);
+ const plot=byId('trend-graphic');
+ plot.onpointermove=e=>{
+  const bounds=plot.getBoundingClientRect();
+  i=Math.min(days-1,Math.max(0,Math.round((e.clientX-bounds.left)*(days-1)/bounds.width)));
+  move(i);
+ };
+ clearInterval(previewTrend.timer);
+ previewTrend.timer=setInterval(()=>{
+  if(document.hidden||plot.matches(':hover')||document.body.classList.contains('still'))return;
+  i=i>=days-3?2:i+1;
+  move(i);
+ },2450);
+}
 function motion(still){document.body.classList.toggle('still',still);byId('motion').textContent=still?'Play motion':'Pause motion'}
 function profile(){
  popup(state.user.name,'<small>'+escapeText(state.user.email)+'</small>'+
@@ -309,7 +368,7 @@ document.addEventListener('click',async e=>{
  const {action,id,filter,auth}=b.dataset;
  if(auth){recovery='';return setAuth(auth)}
  const actions={
-  views,period:()=>{chartDays=Number(id);render()},
+  views,trend:()=>previewTrend(Number(id)),period:()=>{chartDays=Number(id);render()},
   motion:()=>motion(!document.body.classList.contains('still')),
   reveal:()=>{const p=byId('password');p.type=p.type==='password'?'text':'password';b.setAttribute('aria-label',p.type==='text'?'Hide password':'Show password')},
   close:()=>dialog.close(),sample:async()=>activate(await request('load')),home:()=>go(''),module:()=>switchRole(id),
@@ -356,7 +415,6 @@ document.addEventListener('submit',async e=>{
  finally{submit.disabled=false}
 });
 async function start(){
- byId('threads').innerHTML=Array.from({length:40},(_,i)=>`<path d="M-120 ${262+7*i} C165 ${-60+14*i} 400 ${770-8*i} 960 ${20+10*i}" opacity="${0.6-i*.012}"/>`).join('');
  document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
  motion(matchMedia('(prefers-reduced-motion: reduce)').matches);
  const hash=new URLSearchParams(location.hash.slice(1));

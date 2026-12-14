@@ -9,43 +9,69 @@
 </head>
 <body>
   <section id="login" hidden>
+    <div class="hero">
+      <div class="brand-row">
+        <img class="brand" src="assets/arkentech-solutions.svg" alt="Arkentech Solutions">
+        <button id="motion" type="button" data-action="motion">Pause motion</button>
+      </div>
+      <div class="showcase">
+        <header class="showcase-head">
+          <h2>Campaign overview</h2>
+          <span>Sample data</span>
+        </header>
+        <div class="demo-trend glass">
+          <div class="trend-head">
+            <div>
+              <h3><i data-icon="leads"></i>Leads delivered</h3>
+              <div class="trend-total"><strong id="trend-value"></strong><span id="trend-growth"></span></div>
+            </div>
+            <div class="trend-controls" role="group" aria-label="Sample delivery period">
+              <button type="button" data-action="trend" data-id="7">7D</button>
+              <button type="button" data-action="trend" data-id="30">30D</button>
+            </div>
+          </div>
+          <div id="trend-graphic"></div>
+        </div>
+        <div class="showcase-bottom">
+          <div class="glass demo-status">
+            <h3><i data-icon="manager"></i>Campaign status</h3>
+            <div class="status-data">
+              <div class="ring"><div><b>12</b>Total</div></div>
+              <dl>
+                <div><dt>Live</dt><dd>8</dd></div>
+                <div><dt>Scheduled</dt><dd>1</dd></div>
+                <div><dt>Paused</dt><dd>1</dd></div>
+                <div><dt>Complete</dt><dd>2</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="glass demo-targets">
+            <h3><i data-icon="mis"></i>Delivery progress</h3>
+            <div class="meter"><span>Webinars</span><b>84%</b><i style="--fill:84%"></i></div>
+            <div class="meter"><span>Email marketing</span><b>72%</b><i style="--fill:72%"></i></div>
+            <div class="meter"><span>Content syndication</span><b>58%</b><i style="--fill:58%"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="welcome">
       <div class="login-box">
-        <div class="eyebrow">Campaign portal</div>
+        <div class="eyebrow"><i data-icon="dashboard"></i>Campaign portal</div>
         <h1 id="auth-title">Welcome back</h1>
         <p id="auth-copy">Sign in to your campaign workspace.</p>
         <form id="auth" method="post">
           <label id="email-label">Work email<span class="field"><i data-icon="mail"></i><input type="email" name="email" autocomplete="email" placeholder="you@company.com" required></span></label>
-          <label id="password-label">Password<span class="field"><i data-icon="lock"></i><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter password"><button type="button" data-action="reveal" aria-label="Show password" data-icon="eye"></button></span></label>
-          <button id="forgot" type="button" class="text" data-auth="recover">Forgot password?</button>
+          <div class="password-wrap">
+            <label id="password-label">Password<span class="field"><i data-icon="lock"></i><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password"><button type="button" data-action="reveal" aria-label="Show password" data-icon="eye"></button></span></label>
+            <button id="forgot" type="button" class="text" data-auth="recover">Forgot password?</button>
+          </div>
           <small role="status" id="auth-message"></small>
           <button id="signin" class="pill">Sign in</button>
         </form>
+        <button class="pill" hidden id="sample" data-action="sample">Explore sample dashboard <i data-icon="arrow"></i></button>
         <button class="text" id="activate" data-auth="activate">Activate your account</button>
-        <small>Need access? Contact your Super Admin.</small>
-        <button class="pill" hidden id="sample" data-action="sample">Explore sample dashboard →</button>
+        <small id="access-help">Need access? Contact your Super Admin.</small>
       </div>
-    </div>
-    <div class="hero">
-      <img class="brand" src="assets/arkentech-solutions.svg" alt="Arkentech Solutions">
-      <div class="tagline">
-        <h2>From campaign<br>brief to <em>delivery.</em></h2>
-        <p>Manage client campaigns, track lead delivery and review billing in one place.</p>
-      </div>
-      <svg viewBox="0 0 800 560" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="crimson" x1="0" y1="1" x2=".7" y2=".2">
-            <stop stop-color="#85001b"/><stop offset=".58" stop-color="#ec2738"/><stop offset="1" stop-color="#ff7365"/>
-          </linearGradient>
-          <linearGradient id="shade" x1=".2" y1="0" x2=".8" y2="1">
-            <stop stop-color="#ff4b49"/><stop offset="1" stop-color="#710014"/>
-          </linearGradient>
-        </defs>
-        <path class="silk" d="M-130 370 C300 785 428 34 710 95 S920 220 990 120 V750 H-130Z" fill="url(#crimson)"/>
-        <path class="lower" d="M-130 300 C260 40 405 850 970 112 V750 H-130Z" fill="url(#shade)"/>
-        <g id="threads" stroke="#ffded4" stroke-width="1.1" fill="none"></g>
-      </svg>
-      <button id="motion" data-action="motion">Pause motion</button>
     </div>
   </section>
   <div id="app" hidden>
