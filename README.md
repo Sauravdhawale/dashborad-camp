@@ -1,6 +1,6 @@
 # Arkentech Campaign Portal
 
-PHP 8.2+ with SQLite for business records and Supabase Auth for verified email and password sign-in. The PHP application starts empty. No Composer packages or frontend build are needed.
+PHP 8.2+ with MySQL, MariaDB or SQLite for business records and Supabase Auth for verified email and password sign-in. The PHP application starts empty. No Composer packages or frontend build are needed.
 
 ## Install on a PHP server
 
@@ -21,6 +21,31 @@ PHP 8.2+ with SQLite for business records and Supabase Auth for verified email a
    ```
 
 6. Open the portal, select **Activate your account**, choose a password, verify the email, then sign in. Existing verified Supabase users can sign in directly after their address is assigned. No password belongs in the repository. Verify activation, login and recovery on the final host before inviting clients.
+
+## Hostinger subdomain deployment
+
+For a new MySQL 8.0.16+ or MariaDB 10.6+ installation, enable PDO MySQL, PHP sessions, cURL and zlib. Use an empty, dedicated database and a database user limited to it. Set the server upload and packet limits to support the file sizes below. No SQLite data is imported.
+
+1. Save this private PHP configuration as `campportal-config.php` in the domain directory above `public_html`. Restrict access to the website owner. Replace all placeholders.
+
+   ```php
+   <?php
+   return [
+       'url'=>'https://portal.example.com',
+       'mysql'=>['host'=>'localhost','name'=>'DATABASE','user'=>'USERNAME','password'=>'PASSWORD']
+   ];
+   ```
+
+2. Run `php bin/build-hostinger.php` from the repository. Upload only `dist/index.php` into `public_html/portal/`. Keep the private configuration out of Git. The first API request creates the tables, settings and dropdown options. This build requires MySQL and serves the assets from the same PHP file.
+3. Configure Supabase Auth as in step 4 above. To reserve the first Super Admin, run the CLI bootstrap from a private copy of the source with the same MySQL configuration in `config.local.php`. Alternatively use phpMyAdmin in this portal database once, after verifying the email, with the following statement.
+
+   ```sql
+   INSERT INTO members (id,email,name,role)
+   SELECT 'admin','verified-address@example.com','Super Admin','admin'
+   WHERE NOT EXISTS (SELECT 1 FROM members);
+   ```
+
+For an unbundled installation the same MySQL settings work in the private `config.local.php` in place of SQLite. Tests default to an isolated SQLite database.
 
 ## Workflow
 

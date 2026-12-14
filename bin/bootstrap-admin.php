@@ -4,7 +4,7 @@ if (PHP_SAPI!=='cli') exit;
 require __DIR__.'/../src/bootstrap.php';
 $email=emailValue(['email'=>$argv[1]??'']);
 $db=database();
-$db->exec('BEGIN IMMEDIATE');
+beginPortalWrite($db);
 if ($db->query('SELECT count(*) FROM members')->fetchColumn()) {
     fwrite(STDERR,"The portal already has members. Use Super Admin settings.\n");
     exit(1);

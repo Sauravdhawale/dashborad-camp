@@ -13,10 +13,11 @@ function updateConfig(PDO $db,array $in): void {
     $kind=enumValue($in,'kind',CONFIG_KINDS);
     $text=in_array($kind,['guides','templates'],true);
     $id=value($in,'id',20,true);
+    requireThat($id==='' || ctype_digit($id),'Invalid setting ID.',422);
     $name=value($in,'name',$text?120:($kind==='client'?100:60));
     $body=$text?value($in,'body',6000):'';
     $active=numberValue($in,'active',0,1);
-    requireThat(!runSql($db,'SELECT 1 FROM configuration WHERE kind=? AND name=? AND id<>?',[$kind,$name,$id])->fetchColumn(),'This name is already in use.',409);
+    requireThat(!runSql($db,'SELECT 1 FROM configuration WHERE kind=? AND name=? AND id<>?',[$kind,$name,(int)$id])->fetchColumn(),'This name is already in use.',409);
     if ($id==='') {
         runSql($db,'INSERT INTO configuration(kind,name,body,active) VALUES(?,?,?,?)',[$kind,$name,$body,$active]);
         return;

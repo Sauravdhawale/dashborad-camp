@@ -120,7 +120,7 @@ function saveCampaign(PDO $db,array $user,array $in): void {
         runSql($db,'INSERT INTO campaigns(id,name,client,channel,target,starts,ends,notes,status,creator) VALUES (?,?,?,?,?,?,?,?,?,?)',
             [$id,...$fields,enumValue($in,'status',STATUSES),$user['id']]);
     }
-    runSql($db,'INSERT OR REPLACE INTO briefs VALUES(?,?,?,?,?,?)',[$id,$po,$asset,$rate,$qualification,$pacing]);
+    runSql($db,'REPLACE INTO briefs VALUES(?,?,?,?,?,?)',[$id,$po,$asset,$rate,$qualification,$pacing]);
     foreach (['spec','tal','suppression'] as $kind) {
         if (isset($_FILES[$kind]) && $_FILES[$kind]['error']!==UPLOAD_ERR_NO_FILE) storeUpload($db,$id,$kind,$user['id']);
     }
@@ -144,7 +144,7 @@ function importLeads(PDO $db,array $c,array $in,string $uid): void {
     $header[0]=preg_replace('/^\xEF\xBB\xBF/','',$header[0]??'');
     $cols=array_keys(array_filter($header,fn($s)=>in_array(strtolower(trim((string)$s)),['email','email address','work email','email_address','business email'],true)));
     requireThat(count($cols)===1,'Include one Email column in the CSV header.',422);
-    $insert=$db->prepare('INSERT OR IGNORE INTO lead_keys VALUES(?,?,?)');
+    $insert=$db->prepare((isMysql($db)?'INSERT IGNORE':'INSERT OR IGNORE').' INTO lead_keys VALUES(?,?,?)');
     $accepted=$invalid=0;
     while (($row=$read())!==false) {
         if ($row===[null]) continue;

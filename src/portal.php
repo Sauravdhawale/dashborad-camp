@@ -18,7 +18,8 @@ function loadPortal(PDO $db,array $user): array {
         $docs=runSql($db,'SELECT d.id,d.campaign,d.qty,d.cents,d.issued,d.due,d.notes,d.status FROM documents d JOIN campaigns c ON c.id=d.campaign WHERE ('.implode(' OR ',$prefixes).')'.($isClient?' AND c.client=?':'').' ORDER BY d.rowid DESC',$args)->fetchAll();
     }
     $history=runSql($db,'SELECT d.campaign,d.date,sum(d.leads) leads FROM deliveries d JOIN campaigns c ON c.id=d.campaign WHERE d.date>=?'.($isClient?' AND c.client=?':'').' GROUP BY d.campaign,d.date',[date('Y-m-d',strtotime('-60 days')),...$args])->fetchAll();
-    unset($user['auth_id']);
+    foreach ($history as $i=>$row) $history[$i]['leads']=(int)$row['leads'];
+    unset($user['auth_id'],$user['rowid']);
     return ['user'=>$user,'campaigns'=>$campaigns,'documents'=>$docs,'history'=>$history,
         'config'=>configRows($db,$user),
         'audit'=>$isAdmin?$db->query('SELECT happened,actor,event,detail FROM audit_log ORDER BY id DESC LIMIT 100')->fetchAll():[],
@@ -81,7 +82,7 @@ function applyChange(PDO $db,array $user,string $action,array $in): void {
         $active=numberValue($in,'active',0,1);
         $id=value($in,'id',80,true);
         $client=$role==='client'?value($in,'client',100):'';
-        if ($role==='client') requireThat((bool)runSql($db,"SELECT 1 FROM configuration WHERE kind='client' AND name=? COLLATE BINARY AND active=1 UNION ALL SELECT 1 FROM members WHERE id=? AND client=?",[$client,$id,$client])->fetchColumn(),'Select an active client.',422);
+        if ($role==='client') requireThat((bool)runSql($db,"SELECT 1 FROM configuration WHERE kind='client' AND name=?".(isMysql($db)?' COLLATE utf8mb4_bin':' COLLATE BINARY')." AND active=1 UNION ALL SELECT 1 FROM members WHERE id=? AND client=?",[$client,$id,$client])->fetchColumn(),'Select an active client.',422);
         $fields=[value($in,'name',80),$role,$client,$active];
         if ($id!=='') {
             requireThat(!in_array($id,['admin',$uid],true) || ($role==='admin' && $active===1),'This Super Admin must remain active.');

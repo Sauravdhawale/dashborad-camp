@@ -19,7 +19,7 @@ try {
     ini_set('session.use_strict_mode','1');
     session_name('ark_campaign');
     session_set_cookie_params(['path'=>'/','secure'=>PORTAL_URL!=='' || !empty($_SERVER['HTTPS']),'httponly'=>true,'samesite'=>'Lax']);
-    session_start();
+    requireThat(session_start(),'Session storage is unavailable.',503);
     $db=database();
     if (in_array($action,['login','logout','activate','recover','reset'],true)) {
         $result=authentication($db,$action,$in);
@@ -29,7 +29,7 @@ try {
         $user=signedIn($db);
         if ($action==='download') sendUpload($db,$user,value($in,'id'));
         if ($action!=='load') {
-            $db->exec('BEGIN IMMEDIATE');
+            beginPortalWrite($db);
             try {
                 $user=member($db,$_SESSION['email']);
                 if ($action==='campaign' && empty($in['id'])) {

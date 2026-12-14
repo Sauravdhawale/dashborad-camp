@@ -7,8 +7,10 @@ const PUBLISHABLE_KEY='sb_publishable_vHnuqP588_j09OO0xRJUJw_3B9gP750';
 const ROLES=['admin','client','mis','success','manager'];
 const STATUSES=['Scheduled','Live','Paused','Completed'];
 const BILLING=['invoices','orders'];
-$local=dirname(__DIR__).'/config.local.php';
-$config=is_file($local) ? require $local : [];
+if (!defined('PORTAL_BUNDLED')) {
+    $local=dirname(__DIR__).'/config.local.php';
+    $config=is_file($local) ? require $local : [];
+}
 define('PORTAL_URL',rtrim(getenv('PORTAL_URL') ?: ($config['url'] ?? ''),'/'));
 define('DB_PATH',getenv('PORTAL_DB') ?: dirname(__DIR__).'/var/campaign.sqlite');
 
@@ -42,7 +44,22 @@ function dateValue(array $data,string $key): string {
     requireThat($date && $date->format('Y-m-d')===$d,'Check the date.',422);
     return $d;
 }
+require_once __DIR__.'/mysql.php';
+function isMysql(PDO $db): bool {
+    return $db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql';
+}
+function beginPortalWrite(PDO $db): void {
+    if (!isMysql($db)) {
+        $db->exec('BEGIN IMMEDIATE');
+        return;
+    }
+    $db->beginTransaction();
+    // Serialize allocation checks, reviews and permissions across concurrent writers.
+    $db->query('SELECT id FROM settings WHERE id=1 FOR UPDATE')->fetchColumn();
+}
 function database(): PDO {
+    global $config;
+    if (defined('PORTAL_BUNDLED') || (isset($config['mysql']) && DB_PATH!==':memory:')) return mysqlDatabase($config['mysql']);
     umask(0077);
     if (!is_dir(dirname(DB_PATH))) mkdir(dirname(DB_PATH),0700,true);
     $db=new PDO('sqlite:'.DB_PATH,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
