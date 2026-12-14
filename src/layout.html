@@ -12,6 +12,24 @@
 <body>
   <section id="login" aria-labelledby="auth-title" hidden>
     <div class="login-art" aria-hidden="true">
+      <svg class="login-landscape" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="dawn" x1="0" y1="0" x2="1" y2="0">
+            <stop stop-color="#ffc7c9"/><stop offset=".6" stop-color="#ffefea"/><stop offset="1" stop-color="#ffb0b7"/>
+          </linearGradient>
+          <linearGradient id="hills" x1="0" y1="0" x2=".85" y2="1">
+            <stop stop-color="#ff9998"/><stop offset="1" stop-color="#ffe2de"/>
+          </linearGradient>
+          <path id="ridge" d="M-10 612C211 552 338 809 573 666S754 514 820 516"/>
+        </defs>
+        <path fill="url(#dawn)" opacity=".74" d="M0 453C140 421 246 606 468 587S684 410 800 402V800H0Z"/>
+        <path fill="url(#hills)" opacity=".54" d="M0 530C230 506 306 723 531 643S732 530 800 552V800H0Z"/>
+        <path fill="url(#dawn)" d="M-10 612C211 552 338 809 573 666S754 514 820 516V800H-10Z"/>
+        <g fill="none" stroke="#fff" stroke-width="1.2" opacity=".62">
+          <use href="#ridge"/><use href="#ridge" y="12"/><use href="#ridge" y="24"/>
+          <use href="#ridge" y="36"/><use href="#ridge" y="48"/><use href="#ridge" y="60"/>
+        </g>
+      </svg>
       <svg id="crew" viewBox="-24 0 600 476" fill="#201c24">
         <defs>
           <linearGradient id="berry" x1="0" y1="0" x2=".7" y2="1">
@@ -70,9 +88,7 @@
       </svg>
     </div>
     <div class="login-box">
-      <div class="spark-tile" aria-hidden="true"><svg class="login-spark" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
-        <path d="M24 1C27 1 27 17 31 19S47 21 47 24 33 27 30 30 27 47 24 47 21 33 18 30 1 27 1 24 15 21 18 18 21 1 24 1Z"/>
-      </svg></div>
+      <img class="login-logo" src="assets/arkentech-solutions.svg" alt="Arkentech Solutions" width="8396" height="3323">
       <h1 id="auth-title">Sign in</h1>
       <p id="auth-copy"></p>
       <form id="auth" method="post">
