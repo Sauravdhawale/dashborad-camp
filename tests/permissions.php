@@ -19,7 +19,7 @@ $db=database();
 $db->exec("INSERT INTO members(id,email,name,role) VALUES ('admin','admin@example.test','Super Admin','admin')");
 $admin=member($db,'admin@example.test');
 $today=date('Y-m-d');
-$base=['target'=>20,'starts'=>$today,'ends'=>$today,'channel'=>'ABM','status'=>'Live'];
+$base=['asset'=>'https://example.test/','qualification'=>'Single Touch','pacing'=>'Evenly','target'=>20,'starts'=>$today,'ends'=>$today,'channel'=>'ABM','status'=>'Live'];
 foreach (['manager'=>'One','success'=>'Two'] as $role=>$client) {
     changePortal($db,$admin,'member',['active'=>1,'name'=>$role,'email'=>$role.'@example.test','role'=>$role]);
     $user=member($db,$role.'@example.test');
@@ -58,6 +58,34 @@ foreach ($view['documents'] as $doc) {
     refused($paid,409);
 }
 check(loadPortal($db,$mis)['documents']===[],'default MIS access');
+$campaign=$view['campaigns'][0]['id'];
+$ref=['id'=>$campaign];
+foreach (['review','upload','remove'] as $action) refused(fn()=>changePortal($db,$client,$action,$ref));
+refused(fn()=>sendUpload($db,$client,'private'));
+refused(fn()=>changePortal($db,$mis,'remove',$ref));
+refused(fn()=>changePortal($db,$admin,'remove',$ref),409);
+changePortal($db,$admin,'campaign',$ref+$base+['client'=>'One','name'=>'Edited','po'=>'LEAD-123','cpl'=>'19.50']);
+runSql($db,"INSERT INTO uploads(id,campaign,kind,filename,content,pending,invalid) VALUES('batch',?,'leads','private.csv','test',5,1)",[$campaign]);
+$review=$ref+['batch'=>'batch','decision'=>'approve'];
+$limited=loadPortal($db,$client)['campaigns'][0];
+check(!isset($limited['files'])&&!isset($limited['createdBy'])&&$limited['pending']===5,'client view excludes raw data');
+check(!isset(loadPortal($db,$mis)['campaigns'][1]['po']),'restricted PO');
+refused(fn()=>changePortal($db,$admin,'progress',$ref+['added'=>0,'status'=>'Completed']),409);
+refused(fn()=>changePortal($db,$mis,'progress',$ref+['added'=>9]),422);
+changePortal($db,$mis,'review',$review);
+refused(fn()=>changePortal($db,$mis,'review',$review),409);
+check(getCampaign($db,$campaign)['delivered']===12 && !waiting($db,$campaign),'review applied exactly once');
+changePortal($db,$admin,'progress',$ref+['added'=>0,'status'=>'Paused']);
+refused(fn()=>changePortal($db,$mis,'upload',$ref),409);
+refused(fn()=>changePortal($db,$mis,'progress',$ref+['added'=>1]),409);
+changePortal($db,$admin,'settings',['period'=>'30','client-invoices'=>'on']);
+$limited=loadPortal($db,$client);
+check(count($limited['documents'])===1 && str_starts_with($limited['documents'][0]['id'],'INV-') &&
+    !isset($limited['campaigns'][0]['po']),'invoice-only client view');
+changePortal($db,$admin,'settings',['period'=>'30','client-orders'=>'on']);
+$limited=loadPortal($db,$client);
+check(count($limited['documents'])===1 && str_starts_with($limited['documents'][0]['id'],'PO-') &&
+    $limited['campaigns'][0]['po']==='LEAD-123' && $limited['campaigns'][0]['cpl']===1950,'PO-only client view');
 changePortal($db,$admin,'settings',['period'=>'7','mis-orders'=>'on']);
 check(count(loadPortal($db,$mis)['documents'])===2 && !loadPortal($db,$client)['documents'],'permissions');
 check(count(loadPortal($db,$admin)['documents'])===4,'admin rights');

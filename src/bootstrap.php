@@ -48,6 +48,16 @@ function database(): PDO {
     $db=new PDO('sqlite:'.DB_PATH,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     $db->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
     if (!$db->query('PRAGMA user_version')->fetchColumn()) $db->exec(file_get_contents(__DIR__.'/schema.sql'));
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn()===1) {
+        $db->exec('BEGIN IMMEDIATE');
+        try {
+            $db->exec(file_get_contents(__DIR__.'/campaigns.sql'));
+            $db->exec('COMMIT');
+        } catch (Throwable $error) {
+            $db->exec('ROLLBACK');
+            throw $error;
+        }
+    }
     return $db;
 }
 function runSql(PDO $db,string $sql,array $params=[]): PDOStatement {

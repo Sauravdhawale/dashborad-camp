@@ -2,6 +2,11 @@
 const byId=id=>document.getElementById(id);
 const escapeText=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const symbols={
+ search:'M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6',
+ upload:'M12 16V3M7 8l5-5 5 5M4 17v4h16v-4',
+ edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',
+ trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+ pause:'M8 5v14M16 5v14',play:'M6 4l13 8-13 8z',check:'M4 12l5 5L20 6',
  enter:'M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5',
  eyeOff:'M3 3l18 18M9.5 5.4C15 4 20 8 22 12l-2.5 3.3M6 6.7Q3 9 2 12q8 12 16 5M10 10a3 3 0 0 0 4 4',
  dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -57,13 +62,26 @@ function toast(msg){byId('toast').textContent=msg;clearTimeout(toast.timer);toas
 function popup(title,body){
  dialog.innerHTML=`<div class="panel-head"><h2 id="dialog-title">${escapeText(title)}</h2><button class="circle" aria-label="Close" data-action="close">${icon('close')}</button></div>${body}`;
  if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
 }
 function form(action,body,submit){
  return `<form data-save="${action}">${body}<p class="error" role="alert"></p><div class="form-actions">${btn('Cancel',action==='settings'?'home':'close')}<button class="pill primary">${submit}</button></div></form>`;
 }
 async function request(action,body={}){
- if(sample)return window.samplePortal(action,body);
- const response=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json','X-Portal':'1'},body:JSON.stringify({...body,action})});
+ if(sample)return window.samplePortal(action,{...body});
+ const multipart=Object.values(body).some(v=>v instanceof File);
+ const headers={'X-Portal':'1'};
+ let payload;
+ if(multipart){
+  payload=new FormData();
+  for(const [key,v] of Object.entries({...body,action}))payload.append(key,v);
+ }else{
+  headers['Content-Type']='application/json';
+  payload=JSON.stringify({...body,action});
+ }
+ const response=await fetch('api.php',{method:'POST',headers,body:payload});
+ if(action==='download'&&response.ok)return response.blob();
+ if(response.status===413)throw Error('File too large for the server upload limit.');
  const data=await response.json();
  if(!response.ok){
   if(state && [401,403].includes(response.status))signIn(data.error);
@@ -71,16 +89,30 @@ async function request(action,body={}){
  }
  return data;
 }
+// Remember only an explicitly selected work email on this device.
+function rememberedEmail(email){
+ const key='arkentech.portal.email';
+ try{
+  if(email===undefined)return localStorage.getItem(key)||'';
+  if(email)localStorage.setItem(key,email);
+  else localStorage.removeItem(key);
+ }catch{return ''}
+}
 function signIn(msg=''){
  if(sample&&location.hash!=='#login')history.replaceState(null,'',location.pathname+'#login');
  state=null;dialog.close();dialog.replaceChildren();byId('profile').replaceChildren();byId('view').replaceChildren();byId('modules').replaceChildren();byId('app').hidden=true;byId('main').replaceChildren();byId('login').hidden=false;
  document.title='Sign in · Arkentech Solutions';
  setAuth('login');byId('auth-message').textContent=msg;
+ if(!sample){
+  const email=rememberedEmail();
+  byId('login-email').value=email;
+  byId('remember-email').checked=Boolean(email);
+ }
 }
 function setAuth(mode){
  authMode=mode;
  const [title,copy,verb]={
-  login:['Sign in with email','Access your campaigns, reports and billing in one workspace.','Sign in'],
+  login:['Sign in','','Sign in'],
   recover:['Reset your password.','Enter your work email to request a reset link.','Send reset link'],
   reset:['Choose a password.','Use at least 10 characters.','Save password'],
   activate:['Activate your account.','Use the email assigned by your Super Admin and a password of at least 10 characters.','Activate account']
@@ -90,8 +122,7 @@ function setAuth(mode){
  byId('password-label').hidden=byId('password').disabled=mode==='recover';
  byId('password').value='';byId('password').type='password';byId('password').minLength=mode==='login'?1:10;
  byId('password').autocomplete=mode==='login'?'current-password':'new-password';
- byId('password-label').parentElement.hidden=mode==='recover';
- byId('forgot').hidden=mode!=='login';
+ byId('login-options').hidden=mode!=='login';
  byId('activate').dataset.auth=mode==='login'?'activate':'login';
  byId('activate').textContent=mode==='login'?'Activate your account':'Back to sign in';
  const toggle=byId('password-label').querySelector('button');
@@ -100,7 +131,7 @@ function setAuth(mode){
  byId('access-help').hidden=mode!=='login';
  byId('signin').textContent=verb;byId('auth-message').textContent='';
  if(sample){
-  byId('forgot').hidden=byId('signin').hidden=true;
+  byId('login-options').hidden=byId('signin').hidden=true;
   byId('access-help').textContent='Demo only. No sign-in required.';
   byId('auth').querySelectorAll('input,button').forEach(e=>e.disabled=true);
   byId('activate').hidden=true;byId('sample').hidden=false;
@@ -113,7 +144,7 @@ function activate(data){
  go('');
 }
 function go(next,filter='',term='',scope=null){
- group=scope;
+ group=scope;filters={};sortKey='';
  dialog.close();page=next;statusFilter=filter;search=term;render();byId('main').scrollTo(0,0);window.scrollTo(0,0);
 }
 function switchRole(key){
@@ -150,6 +181,7 @@ function render(){
   <p>${icon('calendar')}${date}${role==='client'?' · '+escapeText(client):''}</p>
  </div><div class="tools">${actions}</div></div>${tabs}`+
  (!page?dashboard():page==='settings'?settings():list());
+ watchRows();
 }
 function range(n,offset=0){
  return Array.from({length:n},(_,i)=>{const d=new Date(state.today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset-n+1+i);return d.toISOString().slice(0,10)});
@@ -191,7 +223,7 @@ function statusChart(cs){
  const fill=cs.length?'conic-gradient('+counts.map(c=>c.arc).join(',')+')':'#eeeef1';
  return `<section class="panel status"><div class="panel-head"><h2>Campaign status</h2>${btn('View all','list','','campaigns','text')}</div>
  <div class="breakdown"><button class="donut" style="background:${fill}" data-action="list" data-id="campaigns"><span><strong>${cs.length}</strong>Campaigns</span></button>
- <div class="key">${counts.map(({status,count})=>`<button data-action="list" data-id="campaigns" data-filter="${status}"><i style="background:${colors[status]}"></i>${status}<b>${count}</b></button>`).join('')}</div></div></section>`;
+ <div class="key">${counts.map(({status,count})=>`<button data-action="list" data-id="campaigns" data-filter="${status}"><i style="background:${colors[status]}"></i>${stages[status]}<b>${count}</b></button>`).join('')}</div></div></section>`;
 }
 function dashboard(){
  const cs=visible(),ds=docs(),target=total(cs,'target'),delivered=total(cs,'delivered');
@@ -200,7 +232,7 @@ function dashboard(){
  const count=status=>cs.filter(c=>c.status===status).length;
  const cards=[
   ['Total campaigns',cs.length,role==='client'?client:'Across '+clientCount+' client'+(clientCount===1?'':'s'),'campaigns','','manager'],
-  ['Live campaigns',count('Live'),count('Scheduled')+' scheduled','campaigns','Live','live'],
+  ['In progress',count('Live'),count('Scheduled')+' created','campaigns','Live','live'],
   ['Leads delivered',delivered.toLocaleString(),(target?Math.round(100*delivered/target):0)+'% of '+target.toLocaleString()+' target','campaigns','','leads'],
   has('invoices')?['Outstanding invoices',amount(outstanding.reduce((sum,d)=>sum+price(d),0)),outstanding.length+' awaiting payment','invoices','Outstanding','doc']:
   ['Remaining leads',(target-delivered).toLocaleString(),count('Completed')+' completed','campaigns','','mis']
@@ -216,7 +248,7 @@ function dashboard(){
  const records=cs.slice(0,5).map(c=>[
   btn(c.name,'campaign','',c.id,'record'),escapeText(c.client),
   `<div class="progress"><i><span style="width:${100*c.delivered/c.target}%"></span></i>${c.delivered} / ${c.target}</div>`,
-  pretty(c.ends),badge(c.status),`<button class="open" aria-label="Open ${escapeText(c.name)}" data-action="campaign" data-id="${c.id}">${icon('right')}</button>`
+  pretty(c.ends),stageBadge(c),`<button class="open" aria-label="Open ${escapeText(c.name)}" data-action="campaign" data-id="${c.id}">${icon('right')}</button>`
  ]);
  const recent=`<section class="panel recent"><div class="panel-head"><h2>Recent campaigns</h2>${btn('View all campaigns','list','arrow','campaigns','text')}</div>
  ${cs.length?table(['Campaign','Client','Lead delivery','End date','Status',''],records):empty(manages()?'Create your first campaign to start tracking delivery.':'No campaigns yet.')}</section>`;
@@ -232,13 +264,14 @@ function table(headers,rows){
  return rows.length?`<div class="scroll"><table><thead><tr>${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(cells=>'<tr>'+cells.map(text=>'<td>'+text+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`:empty('No matching records.');
 }
 function list(){
+ if(page==='campaigns')return campaignList();
  const statuses={campaigns:['Scheduled','Live','Paused','Completed'],users:['Active','Inactive'],invoices:['Outstanding','Paid'],orders:['Issued']}[page];
  return `<section class="panel"><div class="pair filters">${field('search','Search','search','id="search" placeholder="Name or reference"',search)}${select('filter','Status',{'':'All statuses',...choices(statuses)},statusFilter)}</div><div id="rows">${rows()}</div></section>`;
 }
 function rows(){
  const match=(s,...parts)=>(!statusFilter||statusFilter===s)&&parts.join(' ').toLowerCase().includes(search.trim().toLowerCase());
  if(page==='users')return table(['User','Email','Role','Client','Status'],state.users.filter(u=>match(u.active?'Active':'Inactive',u.name,u.email,roles[u.role],u.client)).map(u=>[btn(u.name,'user','',u.id,'text'),escapeText(u.email),roles[u.role],escapeText(u.client||'—'),badge(u.active?'Active':'Inactive')]));
- if(page==='campaigns')return table(['Campaign','Client','Channel','Delivered','End date','Status'],visible().filter(c=>(!group||c[group.key]===group.value)&&match(c.status,c.name,c.client,c.channel,c.id)).map(c=>[btn(c.name,'campaign','',c.id,'record'),escapeText(c.client),escapeText(c.channel),c.delivered+' / '+c.target,pretty(c.ends),badge(c.status)]));
+ if(page==='campaigns')return campaignTable();
  const cs=visible();
  return table(['Reference','Client','Campaign','Total','Due date','Status'],docs().filter(d=>kind(d)===page).flatMap(d=>{
   const c=cs.find(c=>c.id===d.campaign);
@@ -251,22 +284,6 @@ function settings(){
 }
 const hiddenId=id=>`<input type="hidden" name="id" value="${escapeText(id)}">`;
 const details=obj=>'<dl>'+Object.entries(obj).map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+escapeText(value||'—')+'</dd></div>').join('')+'</dl>';
-function newCampaign(){
- const suggestions='<datalist id="clients">'+options(choices(clients()))+'</datalist>';
- popup('Create campaign',form('campaign',field('name','Campaign name','text','maxlength="120"')+field('client','Client','text','list="clients" placeholder="Select or enter a client" maxlength="100"')+suggestions+
- pair(select('channel','Channel',choices(['Content syndication','Webinar','ABM','Email marketing','Telemarketing','Other'])),field('target','Lead target','number','min="1" max="10000000"'))+
- pair(field('starts','Start date','date','',state.today),field('ends','End date','date','min="'+state.today+'"'))+
- select('status','Status',choices(['Scheduled','Live','Paused','Completed']))+note,'Create campaign'));
-}
-function campaign(id){
- const c=visible().find(v=>v.id===id);
- if(!c)return;
- const related=docs().filter(d=>d.campaign===id);
- popup(c.name,badge(c.status)+details({'Campaign ID':c.id,Client:c.client,Channel:c.channel,Delivery:c.delivered+' / '+c.target,Start:c.starts,End:c.ends,Notes:c.notes})+
- (role==='client'?'':form('progress',hiddenId(id)+pair(field('added','New leads delivered','number',`min="0" max="${c.target-c.delivered}"`,0),manages()?select('status','Status',choices(['Scheduled','Live','Paused','Completed']),c.status):''),'Save progress'))+
- (admin()?'<div class="tools">'+btn('Create invoice','invoice','doc',id)+btn('Create PO','order','plus',id)+'</div>':'')+
- related.map(d=>btn(d.id+' · '+amount(price(d)),'doc','doc',d.id,'line')).join(''));
-}
 function billing(k,id){
  if(!admin())return;
  const cs=visible();
@@ -300,9 +317,9 @@ function clientChoice(){
  el.hidden=el.querySelector('select').disabled=dialog.querySelector('[name=role]').value!=='client';
 }
 function report(){
- const rows=[['ID','Campaign','Client','Channel','Target','Delivered','Status'],...visible().map(c=>[c.id,c.name,c.client,c.channel,c.target,c.delivered,c.status])];
+ const rows=[['ID','Campaign','Client','Channel','Target','Delivered','Status','Pending','Invalid'],...(page==='campaigns'?campaignRows():visible()).map(c=>[c.id,c.name,c.client,c.channel,c.target,c.delivered,stages[c.status],c.pending,c.invalid])];
  const csv=rows.map(row=>row.map(x=>'"'+(/^[\s]*[=+@-]/.test(x)?"'":'')+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Delivery-'+state.today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ saveFile(new Blob([csv],{type:'text/csv'}),'Delivery-'+state.today+'.csv');
 }
 function profile(){
  popup(state.user.name,'<small>'+escapeText(state.user.email)+'</small>'+
@@ -320,7 +337,17 @@ document.addEventListener('click',async e=>{
   reveal:()=>{const p=byId('password');p.type=p.type==='password'?'text':'password';b.innerHTML=icon(p.type==='text'?'eye':'eyeOff');b.setAttribute('aria-label',p.type==='text'?'Hide password':'Show password')},
   close:()=>dialog.close(),sample:async()=>activate(await request('load')),home:()=>go(''),module:()=>switchRole(id),
   client:()=>{role='client';client=id;go('')},list:()=>go(id,filter),group:()=>go('campaigns','',id,{key:role==='mis'?'channel':'client',value:id}),
-  campaign:()=>campaign(id),new:newCampaign,invoice:()=>billing('invoices',id),order:()=>billing('orders',id),bill:()=>billing(id),doc:()=>documentDetail(id),user:()=>userForm(id),
+  campaign:()=>campaign(id),new:()=>newCampaign(),edit:()=>newCampaign(id),
+  template:()=>saveFile(new Blob(['Email,First name,Last name,Company\r\n'],{type:'text/csv'}),'Lead-template.csv'),
+  upload:()=>uploadDialog(id),downloadFile:()=>downloadFile(id),
+  manual:()=>popup('Record delivered leads',form('progress',hiddenId(id)+field('added','Additional leads delivered','number','min="1" max="'+remaining(campaignBy(id))+'"')+'<small>Use only for leads delivered outside the portal. Manual counts cannot be checked for duplicate emails.</small>','Save progress')),
+  approve:()=>confirmReview(id,action),reject:()=>confirmReview(id,action),
+  remove:()=>confirmChange(action,id),complete:()=>confirmChange(action,id),pause:()=>confirmChange(action,id),resume:()=>confirmChange(action,id),
+  filters:filterDialog,resetFilters:()=>go('campaigns'),
+  stage:()=>{statusFilter=id;render()},
+  sort:()=>{direction=sortKey===id?-direction:1;sortKey=id;refreshRows()},
+  scroll:()=>{autoScroll=!autoScroll;b.setAttribute('aria-pressed',autoScroll);b.innerHTML=icon(autoScroll?'pause':'play')+'Auto-scroll';watchRows()},
+  invoice:()=>billing('invoices',id),order:()=>billing('orders',id),bill:()=>billing(id),doc:()=>documentDetail(id),user:()=>userForm(id),
   print:()=>window.print(),export:report,profile,refresh:async()=>activate(await request('load')),
   logout:async()=>{if(!sample)await request('logout');signIn()},
   day:()=>{const items=visible().map(c=>[c,total(state.history.filter(h=>h.date===id&&h.campaign===c.id),'leads')]).filter(([,n])=>n);
@@ -329,19 +356,24 @@ document.addEventListener('click',async e=>{
  try{await actions[action]?.()}catch(error){toast(error.message)}
 });
 document.addEventListener('input',({target:t})=>{
- if(t.id==='search'){group=null;search=t.value;byId('rows').innerHTML=rows()}
+ if(t.id==='search'){group=null;search=t.value;refreshRows()}
  if(['qty','rate'].includes(t.name)){const f=t.form.elements;byId('cost').textContent=amount(Number(f.qty.value)*Math.round(100*Number(f.rate.value))/100)}
  if(t.name==='starts')t.form.elements.ends.min=t.value;
 });
 document.addEventListener('change',({target:t})=>{
+ if(t.id==='remember-email'&&!t.checked)rememberedEmail('');
  if(t.name==='role')clientChoice();
- if(t.name==='filter'){statusFilter=t.value;byId('rows').innerHTML=rows()}
+ if(t.name==='filter'){statusFilter=t.value;refreshRows()}
 });
 document.addEventListener('submit',async e=>{
  e.preventDefault();
  const f=e.target,auth=f.id==='auth',action=auth?authMode:f.dataset.save;
  const submit=f.querySelector('button:not([type=button])');if(submit.disabled)return;
- const inData=Object.fromEntries(new FormData(f));
+ const inData=Object.fromEntries([...new FormData(f)].filter(([,v])=>!(v instanceof File)||v.name));
+ if(action==='filters'){
+  filters=Object.fromEntries(Object.entries(inData).filter(([,v])=>v));
+  dialog.close();render();return;
+ }
  const message=auth?byId('auth-message'):f.querySelector('.error');message.textContent='';
  submit.disabled=true;
  try{
@@ -349,15 +381,20 @@ document.addEventListener('submit',async e=>{
    if(sample)return;
    const res=await request(action,{...inData,token:recovery});
    byId('password').value='';
-   if(action==='login')activate(await request('load'));else{recovery='';setAuth('login');message.textContent=res.message}
+   if(action==='login'){
+    rememberedEmail(byId('remember-email').checked?inData.email.trim():'');
+    activate(await request('load'));
+   }else{recovery='';setAuth('login');message.textContent=res.message}
    return;
   }
   const result=await request(action,inData);
   if(result.user.role!==state.user.role || result.user.client!==state.user.client)return activate(result);
   state=result;if(action==='settings')chartDays=result.period;
   dialog.close();
-  if(action==='campaign')go('campaigns');else if(action==='document')go(inData.kind);else if(action==='member')go('users');else render();
-  toast(({campaign:'Campaign created',document:'Document created',member:'User saved',progress:'Progress saved',paid:'Invoice marked paid',settings:'Settings saved'})[action]);
+  if(['upload','review','progress'].includes(action)||(action==='campaign'&&inData.id)){
+   render();campaign(inData.id);
+  }else if(action==='campaign')go('campaigns');else if(action==='document')go(inData.kind);else if(action==='member')go('users');else render();
+  toast(({campaign:inData.id?'Changes saved':'Campaign created',upload:'Lead counts updated',review:'Review saved',remove:'Campaign deleted',document:'Document created',member:'User saved',progress:'Progress saved',paid:'Invoice marked paid',settings:'Settings saved'})[action]);
  }catch(err){message.textContent=err.message}
  finally{submit.disabled=false}
 });

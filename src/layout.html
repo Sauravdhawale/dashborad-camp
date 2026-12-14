@@ -5,61 +5,33 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Campaign portal · Arkentech Solutions</title>
   <link rel="stylesheet" href="portal.css">
+  <script defer src="campaigns.js"></script>
   <script defer src="portal.js"></script>
 </head>
 <body>
   <section id="login" aria-labelledby="auth-title" hidden>
-    <img class="login-brand" src="assets/arkentech-solutions.svg" alt="Arkentech Solutions">
-    <div class="sky" aria-hidden="true">
-      <svg class="clouds" viewBox="0 0 1200 480" preserveAspectRatio="none">
-        <defs>
-          <radialGradient id="cloud-light" cx=".42" cy=".15" r=".82">
-            <stop stop-color="#fff"/>
-            <stop offset=".43" stop-color="#fffcfc"/>
-            <stop offset="1" stop-color="#e1dadd" stop-opacity=".45"/>
-          </radialGradient>
-          <filter id="haze" x="-10%" y="-25%" width="120%" height="150%" color-interpolation-filters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency=".016 .022" numOctaves="4" seed="34" result="mist"/>
-            <feDisplacementMap in="SourceGraphic" in2="mist" scale="70" xChannelSelector="R" yChannelSelector="G"/>
-            <feGaussianBlur stdDeviation="3.3"/>
-          </filter>
-          <g id="bank" fill="url(#cloud-light)">
-            <ellipse cx="180" cy="140" rx="215" ry="90"/>
-            <circle cx="50" cy="100" r="56"/><circle cx="122" cy="86" r="67"/>
-            <circle cx="198" cy="85" r="85"/><circle cx="266" cy="105" r="60"/>
-            <circle cx="310" cy="120" r="49"/><circle cx="375" cy="155" r="60"/>
-          </g>
-        </defs>
-        <g filter="url(#haze)">
-          <g opacity=".76">
-            <use href="#bank" transform="translate(-188 107) scale(1.2)"/>
-            <use href="#bank" transform="translate(140 211) scale(.85)"/>
-            <use href="#bank" transform="translate(765 196) scale(.88)"/>
-            <use href="#bank" transform="translate(995 178) scale(1.03)"/>
-          </g>
-          <use href="#bank" transform="translate(-167 340) scale(1.15)"/>
-          <use href="#bank" transform="translate(667 305) scale(1.48)"/>
-          <use href="#bank" transform="translate(131 268) scale(1.65)"/>
-          <use href="#bank" transform="translate(1040 350)"/>
-        </g>
-      </svg>
-      <div class="sky-arcs"></div>
-    </div>
     <div class="login-box">
-      <div class="login-mark" data-icon="enter" aria-hidden="true"></div>
-      <h1 id="auth-title">Sign in with email</h1>
-      <p id="auth-copy">Access your campaigns, reports and billing in one workspace.</p>
+      <img class="login-brand" src="assets/arkentech-solutions.svg" alt="Arkentech Solutions">
+      <h1 id="auth-title">Sign in</h1>
+      <p id="auth-copy"></p>
       <form id="auth" method="post">
-        <div class="field" id="email-label">
-          <i data-icon="mail"></i>
-          <input type="email" name="email" autocomplete="email" aria-label="Work email" placeholder="Email" required>
+        <div id="email-label">
+          <label for="login-email">Email address</label>
+          <div class="field">
+            <i data-icon="mail"></i>
+            <input type="email" name="email" id="login-email" autocomplete="email" placeholder="you@company.com" required>
+          </div>
         </div>
-        <div class="password-wrap">
-          <div class="field" id="password-label">
+        <div id="password-label">
+          <label for="password">Password</label>
+          <div class="field">
             <i data-icon="lock"></i>
-            <input id="password" name="password" type="password" required autocomplete="current-password" aria-label="Password" placeholder="Password">
+            <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
             <button type="button" data-action="reveal" aria-label="Show password" data-icon="eyeOff"></button>
           </div>
+        </div>
+        <div class="login-options" id="login-options">
+          <label><input type="checkbox" id="remember-email">Remember my email</label>
           <button id="forgot" type="button" class="text" data-auth="recover">Forgot password?</button>
         </div>
         <small role="status" id="auth-message"></small>
@@ -69,6 +41,29 @@
       <div class="login-foot">
         <small id="access-help">First time here?</small>
         <button class="text" id="activate" data-auth="activate">Activate your account</button>
+      </div>
+    </div>
+    <div class="welcome-panel">
+      <div class="panel-art" aria-hidden="true">
+        <svg class="ark-mark" viewBox="0 320 2820 2700">
+          <image href="assets/arkentech-solutions.svg" width="8396" height="3323"/>
+        </svg>
+        <div class="panel-streaks"></div>
+      </div>
+      <div class="welcome-copy">
+        <div class="portal-caption">Campaign portal</div>
+        <h2>Welcome to Arkentech</h2>
+        <p>Manage campaigns, track lead delivery and review billing in one workspace.</p>
+      </div>
+      <div class="welcome-note">
+        <svg class="note-surface" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M30 1H388 Q418 1 418 30V38Q418 65 445 65H470Q499 65 499 94V190Q499 219 470 219H30Q1 219 1 190V30Q1 1 30 1Z"/>
+        </svg>
+        <h3>Keep delivery on track</h3>
+        <div class="note-row">
+          <p>Compare delivered leads with your target and see how many are left.</p>
+          <div class="note-icons" aria-hidden="true"><i data-icon="manager"></i><i data-icon="leads"></i><i data-icon="doc"></i></div>
+        </div>
       </div>
     </div>
   </section>

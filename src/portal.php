@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/campaigns.php';
 function loadPortal(PDO $db,array $user): array {
     $isAdmin=$user['role']==='admin';
     $isClient=$user['role']==='client';
     $settings=$db->query('SELECT * FROM settings')->fetch();
     $access=json_decode($settings['access'],true,512,JSON_THROW_ON_ERROR);
     $billing=$isAdmin?BILLING:$access[$user['role']];
-    $where=$isClient?' WHERE client=?':'';
     $args=$isClient?[$user['client']]:[];
-    $campaigns=runSql($db,'SELECT id,name,client,channel,target,delivered,status,starts,ends,notes FROM campaigns'.$where.' ORDER BY rowid DESC',$args)->fetchAll();
+    $campaigns=campaignRecords($db,$user,$billing);
     $docs=[];
     if ($billing) {
         $prefixes=[];
@@ -28,23 +28,28 @@ function changePortal(PDO $db,array $user,string $action,array $in): void {
     $uid=$user['id'];
     if ($action==='campaign') {
         requireThat($manager);
-        $start=dateValue($in,'starts');
-        $end=dateValue($in,'ends');
-        requireThat($end>=$start,'End date must follow the start date.',422);
-        $client=value($in,'client',100);
-        $client=runSql($db,'SELECT client FROM campaigns WHERE client=? COLLATE NOCASE LIMIT 1',[$client])->fetchColumn() ?: $client;
-        runSql($db,'INSERT INTO campaigns(id,name,client,channel,target,starts,ends,notes,status,creator) VALUES (?,?,?,?,?,?,?,?,?,?)',
-            [recordId('CAM-'),value($in,'name'),$client,value($in,'channel',60),numberValue($in,'target',1,10000000),
-            $start,$end,value($in,'notes',1000,true),enumValue($in,'status',STATUSES),$uid]);
-    } elseif ($action==='progress') {
+        saveCampaign($db,$user,$in);
+    } elseif ($action==='remove') {
+        requireThat($admin);
+        $id=value($in,'id');
+        $q=runSql($db,"DELETE FROM campaigns WHERE id=? AND delivered=0 AND status='Scheduled'
+            AND NOT EXISTS(SELECT 1 FROM documents WHERE campaign=campaigns.id)
+            AND NOT EXISTS(SELECT 1 FROM uploads WHERE campaign=campaigns.id AND kind='leads')",[$id]);
+        requireThat($q->rowCount()===1,'Only unstarted campaigns without billing or leads can be deleted.',409);
+    } elseif (in_array($action,['upload','review','progress'],true)) {
         requireThat($manager || $user['role']==='mis');
         $id=value($in,'id');
-        $c=runSql($db,'SELECT * FROM campaigns WHERE id=?',[$id])->fetch();
-        requireThat((bool)$c,'Campaign not found.',404);
+        $c=getCampaign($db,$id);
+        if ($action==='upload') { importLeads($db,$c,$in,$uid); return; }
+        if ($action==='review') { reviewBatch($db,$c,$in,$uid); return; }
         $added=numberValue($in,'added',0,$c['target']-$c['delivered']);
-        $status=$manager && isset($in['status'])?enumValue($in,'status',STATUSES):$c['status'];
-        runSql($db,'UPDATE campaigns SET status=?, delivered=delivered+? WHERE id=?',[$status,$added,$id]);
-        if ($added) runSql($db,'INSERT INTO deliveries VALUES(?,?,?,?)',[$id,date('Y-m-d'),$added,$uid]);
+        if ($added) deliver($db,$c,$added,$uid);
+        if ($manager && isset($in['status'])) {
+            $status=enumValue($in,'status',STATUSES);
+            requireThat($status!=='Completed' || !waiting($db,$id),'Review pending leads before completing this campaign.',409);
+            requireThat($status!=='Scheduled' || $c['status']==='Scheduled','A started campaign cannot return to Created.',422);
+            runSql($db,'UPDATE campaigns SET status=? WHERE id=?',[$status,$id]);
+        }
     } elseif ($action==='document') {
         requireThat($admin);
         $invoice=enumValue($in,'kind',BILLING)==='invoices';

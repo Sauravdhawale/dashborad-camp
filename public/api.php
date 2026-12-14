@@ -7,10 +7,13 @@ header('Content-Type: application/json');
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 try {
+    $type=$_SERVER['CONTENT_TYPE']??'';
+    $multipart=str_starts_with($type,'multipart/form-data');
     requireThat($_SERVER['REQUEST_METHOD']==='POST' && ($_SERVER['HTTP_X_PORTAL']??'')==='1' &&
-        str_starts_with($_SERVER['CONTENT_TYPE']??'','application/json'),'Invalid request.',400);
-    requireThat(($_SERVER['CONTENT_LENGTH']??0)<=32768,'Request too large.',413);
-    $in=json_decode(file_get_contents('php://input'),true);
+        ($multipart || str_starts_with($type,'application/json')),'Invalid request.',400);
+    requireThat(($_SERVER['CONTENT_LENGTH']??0)<=($multipart?32*1024*1024:32768),'Request too large.',413);
+    $in=$multipart?$_POST:json_decode(file_get_contents('php://input'),true);
+    requireThat(!$multipart || !empty($in),'Upload exceeds the PHP server limit.',413);
     requireThat(is_array($in),'Invalid request.',400);
     $action=value($in,'action',30);
     ini_set('session.use_strict_mode','1');
@@ -24,10 +27,14 @@ try {
         $result=['signedIn'=>false];
     } else {
         $user=signedIn($db);
+        if ($action==='download') sendUpload($db,$user,value($in,'id'));
         if ($action!=='load') {
             $db->exec('BEGIN IMMEDIATE');
             try {
                 $user=member($db,$_SESSION['email']);
+                if ($action==='campaign' && empty($in['id'])) {
+                    requireThat(isset($_FILES['spec']) && $_FILES['spec']['error']!==UPLOAD_ERR_NO_FILE,'Attach a specification document.',422);
+                }
                 changePortal($db,$user,$action,$in);
                 $db->exec('COMMIT');
             } catch (Throwable $e) {

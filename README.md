@@ -31,6 +31,18 @@ PHP 8.2+ with SQLite for business records and Supabase Auth for verified email a
 - In **Users**, assign an email and role. Account assignment does not send email. Share the portal address with the user for activation. Disable access from this same screen.
 - **Configuration** controls billing visibility per role and the trend period. Billing uses USD. Delivery dates follow India time. Use **Refresh records** in the profile menu to fetch changes from other users.
 
+## Campaign delivery
+
+The first PHP request adds brief, file and lead tables to an existing version 1 SQLite database. Back up the database before upgrading. All file contents stay in the private SQLite database. Enable PHP file uploads. To support the full limit, set `upload_max_filesize=10M`, `post_max_size=32M` and allow a 32 MB request at the proxy. Each file is limited to 10 MB. Backups contain the original files and lead data.
+
+1. Create a campaign with a specification (PDF, DOC or DOCX). Optional target account lists (TAL) and suppression files accept CSV, XLS and XLSX. These are reference attachments. The portal does not automatically apply list matching or scan files for malware. Only internal roles can download attachments or original CSVs. The organisation cannot be reassigned after creation.
+2. Start a created campaign or select **In progress** during creation. Managers and Super Admin can edit, pause, resume, complete and reopen campaigns. Only Super Admin can remove a created campaign with no lead uploads, deliveries or billing documents. The table scrolls automatically when rows overflow. Hover, focus or use the Auto-scroll button to pause.
+3. Super Admin, both managers and MIS can upload a UTF-8 comma-separated CSV of up to 50,000 data rows. Use the template in **Upload leads**. Include a single Email column. A valid row must have the right column count and a syntactically valid email. Duplicate addresses are excluded case-insensitively within the campaign. Validation does not check mailbox availability or lead qualification. Invalid rows in accepted files count toward Invalid. A file with no new valid rows or too many new leads is rejected in full.
+4. New valid leads count immediately unless held for review. Pending leads reserve allocation. Approving a batch adds the accepted count to delivery once. Rejection marks pending rows invalid and releases their email addresses for resubmission. Review all pending leads before completing the campaign. Validation progress measures processed rows, separate from delivery against allocation. Manual counts represent already validated deliveries outside the portal and cannot be deduplicated against CSV files.
+5. The **Configuration** checkboxes independently control PO references and purchase orders, and invoices. CPL is visible to users with at least one billing permission. A client only sees their own organisation. Only Super Admin can issue documents.
+
+The optional sign-in preference stores the email address in local browser storage after a successful login. Clear the checkbox to remove it.
+
 ## Development and preview
 
 Run `php tests/permissions.php` from the repository for in-memory access and accounting checks. Run `php -S 127.0.0.1:8080 -t public` for a local sign-in page. Use HTTPS for email flows and for secure cookies when PORTAL_URL is set.
