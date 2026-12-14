@@ -100,9 +100,9 @@ function newCampaign(id){
  const fields=[organisation,po,field('asset','Asset link','url','maxlength="2048" placeholder="https://example.com/campaign"',c?.asset),
  field('starts','Start date','date','',c?.starts||state.today),field('ends','End date','date','min="'+(c?.starts||state.today)+'"',c?.ends||end.toISOString().slice(0,10)),
  rate,field('target','Lead allocation','number',`min="${Math.max(1,(c?.delivered||0)+(c?.pending||0))}" max="10000000" placeholder="1000"`,c?.target),
- choose('channel','Campaign type',['Content syndication','Webinar','ABM','Email marketing','Telemarketing','Other']),
- choose('qualification','Lead qualification',['Single Touch','Double Touch','MQL','HQL','BANT','Other']),
- choose('pacing','Pacing',['Evenly','Front-loaded','Back-loaded','As soon as possible','Custom']),
+ choose('channel','Campaign type',configured('channel')),
+ choose('qualification','Lead qualification',configured('qualification')),
+ choose('pacing','Pacing',configured('pacing')),
  ...(!c?[select('status','Status',{Scheduled:'Created',Live:'In progress'},'Scheduled')]:[]),
  upload('spec','.pdf,.doc,.docx'),upload('tal','.csv,.xls,.xlsx'),upload('suppression','.csv,.xls,.xlsx')];
  popup(c?'Edit campaign':'New campaign',form('campaign',hiddenId(id||'')+

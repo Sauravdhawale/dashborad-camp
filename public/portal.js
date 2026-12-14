@@ -2,6 +2,9 @@
 const byId=id=>document.getElementById(id);
 const escapeText=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const symbols={
+ book:'M12 5Q8 2 2 4v15q6-2 10 1 4-3 10-1V4q-6-2-10 1v15',
+ list:'M9 6h12M9 12h12M9 18h12M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4',
+ history:'M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v6l4 2',
  search:'M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6',
  upload:'M12 16V3M7 8l5-5 5 5M4 17v4h16v-4',
  edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',
@@ -51,7 +54,7 @@ let state,role,chartDays,group=null,client='',page='',search='',statusFilter='',
 const admin=()=>role==='admin';
 const manages=()=>['admin','success','manager'].includes(role);
 const has=key=>admin()||state.access[role]?.includes(key);
-const clients=()=>unique(state.campaigns.map(c=>c.client));
+const clients=()=>configured('client');
 const visible=()=>state.campaigns.filter(c=>role!=='client'||c.client===client);
 const kind=d=>d.id.startsWith('INV-')?'invoices':'orders';
 function docs(){
@@ -59,9 +62,12 @@ function docs(){
  return state.documents.filter(d=>ids.has(d.campaign)&&has(kind(d)));
 }
 function toast(msg){byId('toast').textContent=msg;clearTimeout(toast.timer);toast.timer=setTimeout(()=>byId('toast').textContent='',3000)}
-function popup(title,body){
+function popup(title,body,kind=''){
+ dialog.className=kind;
  dialog.innerHTML=`<div class="panel-head"><h2 id="dialog-title">${escapeText(title)}</h2><button class="circle" aria-label="Close" data-action="close">${icon('close')}</button></div>${body}`;
  if(!dialog.open)dialog.showModal();
+ dialog.querySelector('h2').tabIndex=-1;
+ dialog.querySelector('h2').focus({preventScroll:true});
  dialog.scrollTop=0;
 }
 function form(action,body,submit){
@@ -112,7 +118,7 @@ function signIn(msg=''){
 function setAuth(mode){
  authMode=mode;
  const [title,copy,verb]={
-  login:['Sign in','','Sign in'],
+  login:['Welcome back!',sample?'Explore the Arkentech campaign portal.':'Sign in to your Arkentech campaign portal.','Sign in'],
   recover:['Reset your password.','Enter your work email to request a reset link.','Send reset link'],
   reset:['Choose a password.','Use at least 10 characters.','Save password'],
   activate:['Activate your account.','Use the email assigned by your Super Admin and a password of at least 10 characters.','Activate account']
@@ -133,7 +139,8 @@ function setAuth(mode){
  if(sample){
   byId('login-options').hidden=byId('signin').hidden=true;
   byId('access-help').textContent='Demo only. No sign-in required.';
-  byId('auth').querySelectorAll('input,button').forEach(e=>e.disabled=true);
+  byId('login-email').readOnly=byId('password').readOnly=true;
+  byId('auth').querySelectorAll('button').forEach(e=>e.disabled=true);
   byId('activate').hidden=true;byId('sample').hidden=false;
  }
 }
@@ -147,10 +154,14 @@ function go(next,filter='',term='',scope=null){
  group=scope;filters={};sortKey='';
  dialog.close();page=next;statusFilter=filter;search=term;render();byId('main').scrollTo(0,0);window.scrollTo(0,0);
 }
+function menuItem(label,action,symbol,id='',selected=false){
+ return `<button type="button" class="menu-item" data-action="${action}" data-id="${escapeText(id)}" ${selected?'aria-current="true"':''}>
+  ${icon(symbol)}<span>${escapeText(label)}</span>${selected?icon('check'):''}</button>`;
+}
 function switchRole(key){
  if(state.user.role!=='admin'&&key!==state.user.role)return;
  if(key==='client' && state.user.role==='admin'){
-  popup('Choose a client',clients().map(c=>btn(c,'client','client',c,'line')).join('')||empty('Create a campaign to add your first client.'));
+  popup('Choose a client',clients().map(c=>menuItem(c,'client','client',c,role==='client'&&client===c)).join('')||empty('Add an organisation in Configuration first.'),'rail-menu');
   return;
  }
  role=key;go('');
@@ -162,9 +173,10 @@ function render(){
   `<button data-action="list" data-id="${key}" ${key===active?'aria-current="page"':''}>${sections[key]}</button>`).join('');
  const view=byId('view');
  view.hidden=state.user.role!=='admin';
- view.innerHTML='<span><small>Viewing as</small>'+roles[role]+'</span>'+icon('down');
+ view.innerHTML=icon(role)+'<span><small>Viewing as</small>'+roles[role]+'</span>'+icon('down');
  const initials=state.user.name.trim().split(/\s+/).map(t=>t[0]).slice(0,2).join('');
  byId('profile').innerHTML=`<span class="avatar">${escapeText(initials)}</span><span>${escapeText(state.user.name)}<small>${escapeText(state.user.email)}</small></span>${icon('menu')}`;
+ byId('profile').title=state.user.name+' · '+state.user.email;
  let actions='';
  if(!page||page==='campaigns'){
   if(role==='mis'||admin())actions+=btn('Export CSV','export','download');
@@ -177,8 +189,9 @@ function render(){
  const heading=sections[active];
  document.title=sections[page]+' · Arkentech Solutions';
  byId('main').innerHTML=`<div class="bar"><div>
+  ${page==='settings'?'<div class="config-kicker">Super Admin</div>':''}
   <div class="row"><h1>${heading}</h1>${sample?'<span class="demo">Demo</span>':''}</div>
-  <p>${icon('calendar')}${date}${role==='client'?' · '+escapeText(client):''}</p>
+  <p>${page==='settings'?'Manage organisations, campaign options, guides, email templates and billing permissions.':icon('calendar')+date+(role==='client'?' · '+escapeText(client):'')}</p>
  </div><div class="tools">${actions}</div></div>${tabs}`+
  (!page?dashboard():page==='settings'?settings():list());
  watchRows();
@@ -278,7 +291,7 @@ function rows(){
   return match(d.status,d.id,c.name,c.client)?[[btn(d.id,'doc','',d.id,'text'),escapeText(c.client),escapeText(c.name),amount(price(d)),pretty(d.due),badge(d.status)]]:[];
  }));
 }
-function settings(){
+function billingSettings(){
  return '<section class="panel"><h2>Billing access</h2><p class="hint">Choose which documents each role can view.</p>'+form('settings',table(['Role','Invoices','Purchase orders'],Object.keys(roles).map(k=>[roles[k],...['invoices','orders'].map(t=>`<input type="checkbox" aria-label="${roles[k]} ${t}" name="${k}-${t}" ${k==='admin'?'checked disabled':state.access[k].includes(t)?'checked':''}>`)]))+
  select('period','Reporting period',{7:'Last 7 days',30:'Last 30 days'},String(state.period))+'<small>Only Super Admin can create billing documents and manage user access.</small>','Save configuration')+'</section>';
 }
@@ -307,7 +320,7 @@ function userForm(id){
  const selected=u?.role||'client';
  popup(u?'Edit user':'Add user',form('member',hiddenId(id||'')+field('name','Full name','text','maxlength="80"',u?.name)+field('email','Work email','email',u?'readonly':'',u?.email)+
  select('role','Role',locked?{admin:roles.admin}:roles,selected)+
- '<div id="client-choice">'+select('client','Client',{'':'Select client',...choices(clients())},u?.client)+'</div>'+
+ '<div id="client-choice">'+select('client','Client',{'':'Select client',...choices(unique([...clients(),...(u?.client?[u.client]:[])]))},u?.client)+'</div>'+
  select('active','Account status',locked?{1:'Active'}:{1:'Active',0:'Inactive'},String(u?.active??1))+
  '<small>Assign access here. The user activates their email on the sign-in page. No email is sent by this form.</small>','Save user'));
  clientChoice();
@@ -322,12 +335,28 @@ function report(){
  saveFile(new Blob([csv],{type:'text/csv'}),'Delivery-'+state.today+'.csv');
 }
 function profile(){
- popup(state.user.name,'<small>'+escapeText(state.user.email)+'</small>'+
- btn('Refresh records','refresh','refresh','','line')+btn(sample?'View sign-in design':'Sign out','logout','arrow','','line'));
+ const guides=state.config.filter(x=>x.kind==='guides'&&x.active);
+ popup(state.user.name,`<p class="menu-email">${escapeText(state.user.email)}</p>`+
+ (guides.length?menuItem('Guides','guides','book'):'')+
+ menuItem('Refresh records','refresh','refresh')+menuItem(sample?'View sign-in page':'Sign out','logout','arrow'),'rail-menu');
 }
 function views(){
- if(state.user.role==='admin')popup('View as',Object.keys(roles).map(k=>btn(roles[k],'module',k,k,'line'+(role===k?' current':''))).join(''));
+ if(state.user.role==='admin')popup('View as',Object.keys(roles).map(k=>menuItem(roles[k],'module',k,k,role===k)).join(''),'rail-menu');
 }
+function dailyDelivery(id){
+ const counts=new Map();
+ for(const h of state.history)if(h.date===id)counts.set(h.campaign,(counts.get(h.campaign)||0)+h.leads);
+ const items=visible().filter(c=>counts.get(c.id)>0).sort((a,b)=>counts.get(b.id)-counts.get(a.id));
+ const sum=items.reduce((n,c)=>n+counts.get(c.id),0);
+ popup('Delivery · '+pretty(id),items.length?`<div class="delivery-total"><span>${items.length} campaign${items.length===1?'':'s'}</span><b>${sum.toLocaleString()} lead${sum===1?'':'s'}</b></div>
+ <div class="delivery-list">${items.map(c=>`<button class="menu-item" data-action="campaign" data-id="${c.id}">
+ ${icon('manager')}<span>${escapeText(c.name)}<small>${escapeText(c.client)}</small></span><b>${counts.get(c.id).toLocaleString()}</b>${icon('right')}</button>`).join('')}</div>`:empty('No deliveries for this date.'),'daily');
+}
+dialog.addEventListener('click',e=>{
+ if(e.target!==dialog)return;
+ const r=dialog.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+});
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  const {action,id,filter,auth}=b.dataset;
@@ -350,8 +379,9 @@ document.addEventListener('click',async e=>{
   invoice:()=>billing('invoices',id),order:()=>billing('orders',id),bill:()=>billing(id),doc:()=>documentDetail(id),user:()=>userForm(id),
   print:()=>window.print(),export:report,profile,refresh:async()=>activate(await request('load')),
   logout:async()=>{if(!sample)await request('logout');signIn()},
-  day:()=>{const items=visible().map(c=>[c,total(state.history.filter(h=>h.date===id&&h.campaign===c.id),'leads')]).filter(([,n])=>n);
-   popup('Delivery · '+pretty(id),items.map(([c,n])=>btn(c.name+' · '+n+' leads','campaign','manager',c.id,'line')).join('')||empty('No deliveries for this date.'))}
+  day:()=>dailyDelivery(id),guides:showGuides,
+  configTab:()=>openConfig(id),configEdit:()=>configEdit(id),configRead:()=>configRead(id),
+  configToggle:()=>configToggle(id),copyTemplate:()=>copyTemplate(id)
  };
  try{await actions[action]?.()}catch(error){toast(error.message)}
 });
@@ -394,10 +424,46 @@ document.addEventListener('submit',async e=>{
   if(['upload','review','progress'].includes(action)||(action==='campaign'&&inData.id)){
    render();campaign(inData.id);
   }else if(action==='campaign')go('campaigns');else if(action==='document')go(inData.kind);else if(action==='member')go('users');else render();
-  toast(({campaign:inData.id?'Changes saved':'Campaign created',upload:'Lead counts updated',review:'Review saved',remove:'Campaign deleted',document:'Document created',member:'User saved',progress:'Progress saved',paid:'Invoice marked paid',settings:'Settings saved'})[action]);
+  if(action==='config')document.querySelector('.config-tabs .selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  toast(({campaign:inData.id?'Changes saved':'Campaign created',upload:'Lead counts updated',review:'Review saved',remove:'Campaign deleted',document:'Document created',member:'User saved',progress:'Progress saved',paid:'Invoice marked paid',config:'Configuration saved',settings:'Settings saved'})[action]);
  }catch(err){message.textContent=err.message}
  finally{submit.disabled=false}
 });
+// Each figure leans from the same baseline and moves its face independently.
+function setupLoginArt(){
+ const login=byId('login'),crew=byId('crew'),password=byId('password');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const figures=Array.from(crew.querySelectorAll('.character'),el=>({
+  el,face:el.querySelector('.face'),pupils:el.querySelector('.pupils'),angle:Number(el.dataset.lean)
+ }));
+ let pointer,frame;
+ function paint(){
+  frame=0;
+  if(login.hidden)return;
+  const secret=document.activeElement===password||(!password.disabled&&password.type==='text');
+  crew.classList.toggle('shy',secret);
+  const rect=crew.getBoundingClientRect();
+  const clamp=x=>Math.min(1,Math.max(-1,x));
+  const follow=pointer&&!reduced.matches;
+  const x=reduced.matches?0:secret?-.72:follow?clamp((pointer.x-rect.left-rect.width*.48)/(rect.width*.74)):0;
+  const y=secret||!follow?0:clamp((pointer.y-rect.top-rect.height*.45)/rect.height);
+  for(const {el,face,pupils,angle} of figures){
+   el.style.transform='skewX('+(-x*angle)+'deg)';
+   face.style.transform='translate('+(x*(angle===5?36:18))+'px,'+(y*13)+'px)';
+   if(pupils)pupils.style.transform='translate('+x*3.2+'px,'+y*3+'px)';
+  }
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
+ function reset(){pointer=null;schedule()}
+ login.addEventListener('pointermove',e=>{pointer={x:e.clientX,y:e.clientY};schedule()});
+ login.addEventListener('pointerleave',reset);
+ login.addEventListener('pointercancel',reset);
+ login.addEventListener('focusin',schedule);
+ login.addEventListener('focusout',schedule);
+ login.addEventListener('click',schedule);
+ reduced.addEventListener('change',reset);
+}
+setupLoginArt();
 async function start(){
  document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
  const hash=new URLSearchParams(location.hash.slice(1));

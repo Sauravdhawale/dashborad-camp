@@ -93,4 +93,19 @@ refused(fn()=>changePortal($db,$admin,'member',array_replace($admin,['active'=>0
 refused(fn()=>beginLogin($db,['user'=>['email'=>$admin['email'],'id'=>'x'],'access_token'=>'fake']),401);
 changePortal($db,$admin,'member',array_replace($client,['active'=>0]));
 refused(fn()=>member($db,$client['email']));
+$option=['kind'=>'channel','name'=>'Custom channel','active'=>1];
+foreach (['mis','client','success','manager'] as $role) {
+    $nonAdmin=$role==='client'?$client:member($db,$role.'@example.test');
+    refused(fn()=>changePortal($db,$nonAdmin,'config',$option));
+    $data=loadPortal($db,$nonAdmin);
+    check(!$data['audit']&&!in_array('templates',array_column($data['config'],'kind'),true),'private settings');
+}
+changePortal($db,$admin,'config',$option);
+refused(fn()=>changePortal($db,$admin,'config',$option),409);
+$custom=$db->query("SELECT * FROM configuration WHERE name='Custom channel'")->fetch();
+$custom['id']=(string)$custom['id'];
+$custom['active']=0;
+changePortal($db,$admin,'config',$custom);
+check(!in_array('Custom channel',array_column(configRows($db,$mis),'name'),true),'archived option hidden');
+check(loadPortal($db,$admin)['audit'][0]['event']==='Configuration saved','configuration audited');
 echo "All five role and data isolation tests passed.\n";

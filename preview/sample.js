@@ -9,13 +9,22 @@ window.samplePortal=(()=>{
  const history=[];
  campaigns.forEach((c,i)=>{
   let sum=0;
-  for(let j=-59;j<=0;j++){const leads=c.status==='Scheduled'?0:Math.max(0,Math.round((j< -30?1.2:2.1)+0.8*Math.sin(j*0.4+i*0.16)+0.6*Math.cos(j*0.8)+0.7*Math.sin(j*0.23)));
+  for(let j=-59;j<=0;j++){const leads=c.status==='Scheduled'?0:Math.max(0,Math.round((j< -30?1.2:2.1)+1.2*Math.sin(j*0.4+i*1.65)+0.6*Math.cos(j*0.8)+0.7*Math.sin(j*0.23)));
    sum+=leads;history.push({campaign:c.id,date:date(j),leads})}
   c.delivered=sum;if(c.status==='Completed')c.target=sum;
  });
  const documents=[['INV',1850,'Paid'],['PO',2720,'Issued'],['INV',3250,'Outstanding'],['INV',4350,'Paid'],['PO',2350,'Issued'],['INV',2280,'Outstanding'],['INV',1950,'Outstanding'],['PO',3380,'Issued']].map(([t,n,status],i)=>({id:t+'-'+(3028-i),campaign:campaigns[i].id,qty:10,cents:n*10,issued:date(-i),due:date(3+i),notes:'',status}));
  const users=Object.entries({admin:'Super Admin',client:'Northstar Labs',mis:'MIS Analyst',success:'Client Success Lead',manager:'Campaign Lead'}).map(([role,name])=>({id:role,name,email:role+'@example.com',active:1,role,client:role==='client'?names[0]:''}));
  const data={user:users[0],users,campaigns,documents,history,today:date(0),period:30,access:{client:['invoices','orders'],mis:[],success:['invoices','orders'],manager:[]}};
+ data.config=[];data.audit=[];
+ function newOption(kind,name,body=''){
+  data.config.push({id:data.config.length+1,kind,name,body,active:1});
+ }
+ const options={client:names,channel:['Content syndication','Webinar','ABM','Email marketing','Telemarketing','Other'],
+  qualification:['Single Touch','Double Touch','MQL','HQL','BANT','Other'],pacing:['Evenly','Front-loaded','Back-loaded','As soon as possible','Custom']};
+ for(const [kind,list] of Object.entries(options))for(const name of list)newOption(kind,name);
+ newOption('guides','Getting started','Open Campaigns to view the status and delivery totals of your campaigns. Select a campaign name for details. Your role determines which actions and billing documents are available.');
+ newOption('templates','Campaign progress update','Hello [Name],\n\nWe have delivered [Delivered] of [Target] leads for [Campaign].\n\nArkentech Solutions');
  const emails=new Map();
  async function parseLeads(file,seen){
   if(!file?.name.toLowerCase().endsWith('.csv')||file.size>10485760)throw Error('Select a CSV file up to 10 MB.');
@@ -55,6 +64,17 @@ window.samplePortal=(()=>{
    if(n){c.delivered+=n;c.deliveryCount++;history.push({date:date(0),campaign:c.id,leads:n})}
   };
   const file=(kind,blob)=>({id:kind+id,kind,filename:blob.name,blob});
+  if(action==='config'){
+   const row=data.config.find(x=>String(x.id)===d.id);
+   const name=d.name.trim(),body=(d.body||'').trim(),active=Number(d.active);
+   if(!name||(['templates','guides'].includes(d.kind)&&!body))throw Error('Complete all required fields.');
+   if(data.config.some(x=>x!==row&&x.kind===d.kind&&x.name.toLowerCase()===name.toLowerCase()))throw Error('This name is already in use.');
+   if(row){
+    if(row.kind==='client'&&name!==row.name&&[...users,...campaigns].some(c=>c.client===row.name))throw Error('Archive a linked organisation instead of renaming it.');
+    if(!active&&['channel','qualification','pacing'].includes(row.kind)&&configured(row.kind).length===1)throw Error('Keep at least one active choice.');
+    Object.assign(row,{name,body,active});
+   }else newOption(d.kind,name,body);
+  }
   if(action==='campaign'){
    if(!/^https?:\/\//i.test(d.asset))throw Error('Use an HTTP or HTTPS asset link.');
    const item=c||{id:'CAM-'+id,created_at:date(0),createdBy:users[0].email,delivered:0,pending:0,invalid:0,deliveryCount:0,files:[]};
@@ -65,6 +85,12 @@ window.samplePortal=(()=>{
     const i=files.findIndex(f=>f.kind===kind);
     if(i!==-1)files.splice(i,1);
     files.push(file(kind,d[kind]));delete d[kind];
+   }
+   if(!c){
+    const org=data.config.find(x=>x.kind==='client'&&x.name.toLowerCase()===d.client.trim().toLowerCase());
+    if(org&&!org.active)throw Error('This organisation is archived.');
+    if(!org)newOption('client',d.client.trim());
+    d.client=org?.name||d.client.trim();
    }
    delete d.id;
    Object.assign(item,{...d,target:+d.target,cpl:d.cpl?Math.round(+d.cpl*100):item.cpl||0,files});
@@ -101,6 +127,10 @@ window.samplePortal=(()=>{
    const u={...d,id:d.id||id,active:+d.active};
    if(users.some(a=>a.email===u.email&&a.id!==u.id))throw Error('Email already assigned.');
    if(d.id)Object.assign(users.find(x=>x.id===d.id),u);else users.push(u);
+  }
+  if(action!=='load'){
+   data.audit.unshift({actor:users[0].email,event:({config:'Configuration saved',settings:'Billing and reporting saved',campaign:'Campaign saved',member:'User saved',document:'Document issued',upload:'Leads uploaded',review:'Batch reviewed',progress:'Progress updated',paid:'Invoice paid',remove:'Campaign deleted'})[action],detail:d.name||d.id||d.campaign||'',happened:new Date().toISOString().slice(0,19)});
+   data.audit.length=Math.min(100,data.audit.length);
   }
   return data;
  };

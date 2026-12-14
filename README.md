@@ -27,9 +27,17 @@ PHP 8.2+ with SQLite for business records and Supabase Auth for verified email a
 - **Super Admin** can use all five views, issue invoices and purchase orders against a campaign, mark invoices paid, and print documents or save PDF copies. The sidebar opens **Dashboard**, **Campaigns**, **Users** and **Configuration**, in order. Invoices and purchase orders are tabs under **Campaigns**. Use **Viewing as** to switch role views. Only the Super Admin sees the role switcher and the last two main tabs.
 - **Client Success Manager** and **Campaigns Manager** can create campaigns for a new or existing client, set dates and targets, update status and record deliveries. The client success view groups performance by client. Managers have access to all campaigns.
 - **MIS Team** records incremental deliveries, tracks channel totals and exports delivery totals as CSV. Status is controlled by the managers or Super Admin.
-- **Client** sees only the selected client's campaigns, invoices and purchase orders. Create a campaign before assigning a client account. Use a distinct client name per organization. Campaign notes are visible to that client.
+- **Client** sees only the selected client's campaigns, invoices and purchase orders. Create the organisation in Configuration or when creating its first campaign. Use a distinct client name per organization. Campaign notes are visible to that client.
 - In **Users**, assign an email and role. Account assignment does not send email. Share the portal address with the user for activation. Disable access from this same screen.
 - **Configuration** controls billing visibility per role and the trend period. Billing uses USD. Delivery dates follow India time. Use **Refresh records** in the profile menu to fetch changes from other users.
+
+## Configuration and menus
+
+Super Admins can manage Organisations, Campaign types, Lead qualifications and Pacing. Archived choices disappear from new forms. Existing campaigns keep the original values. An organisation already linked to users or campaigns cannot be renamed. Archiving an organisation leaves its existing accounts active. Disable a user in Users to revoke access.
+
+Active guides appear under the account menu. Email templates are reusable drafts for copying to your mail app. Authentication emails continue to use the provider settings. The audit log shows the last 100 successful portal changes in India time. On upgrade, version 3 seeds options using existing records and starts the log.
+
+On the sign-in screen, the illustration follows the pointer and looks away during password entry. Reduced-motion mode disables pointer tracking.
 
 ## Campaign delivery
 

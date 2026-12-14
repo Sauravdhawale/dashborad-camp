@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/campaigns.php';
+require_once __DIR__.'/configuration.php';
 function loadPortal(PDO $db,array $user): array {
     $isAdmin=$user['role']==='admin';
     $isClient=$user['role']==='client';
@@ -19,14 +20,23 @@ function loadPortal(PDO $db,array $user): array {
     $history=runSql($db,'SELECT d.campaign,d.date,sum(d.leads) leads FROM deliveries d JOIN campaigns c ON c.id=d.campaign WHERE d.date>=?'.($isClient?' AND c.client=?':'').' GROUP BY d.campaign,d.date',[date('Y-m-d',strtotime('-60 days')),...$args])->fetchAll();
     unset($user['auth_id']);
     return ['user'=>$user,'campaigns'=>$campaigns,'documents'=>$docs,'history'=>$history,
+        'config'=>configRows($db,$user),
+        'audit'=>$isAdmin?$db->query('SELECT happened,actor,event,detail FROM audit_log ORDER BY id DESC LIMIT 100')->fetchAll():[],
         'users'=>$isAdmin?$db->query('SELECT id,email,name,role,client,active FROM members ORDER BY rowid')->fetchAll():[],
         'period'=>$settings['period'],'access'=>$isAdmin?$access:[$user['role']=>$billing],'today'=>date('Y-m-d')];
 }
 function changePortal(PDO $db,array $user,string $action,array $in): void {
+    applyChange($db,$user,$action,$in);
+    logChange($db,$user,$action,$in);
+}
+function applyChange(PDO $db,array $user,string $action,array $in): void {
     $admin=$user['role']==='admin';
     $manager=$admin || in_array($user['role'],['success','manager'],true);
     $uid=$user['id'];
-    if ($action==='campaign') {
+    if ($action==='config') {
+        requireThat($admin);
+        updateConfig($db,$in);
+    } elseif ($action==='campaign') {
         requireThat($manager);
         saveCampaign($db,$user,$in);
     } elseif ($action==='remove') {
@@ -71,7 +81,7 @@ function changePortal(PDO $db,array $user,string $action,array $in): void {
         $active=numberValue($in,'active',0,1);
         $id=value($in,'id',80,true);
         $client=$role==='client'?value($in,'client',100):'';
-        if ($role==='client') requireThat((bool)runSql($db,'SELECT 1 FROM campaigns WHERE client=?',[$client])->fetchColumn(),'Select an existing client.',422);
+        if ($role==='client') requireThat((bool)runSql($db,"SELECT 1 FROM configuration WHERE kind='client' AND name=? COLLATE BINARY AND active=1 UNION ALL SELECT 1 FROM members WHERE id=? AND client=?",[$client,$id,$client])->fetchColumn(),'Select an active client.',422);
         $fields=[value($in,'name',80),$role,$client,$active];
         if ($id!=='') {
             requireThat(!in_array($id,['admin',$uid],true) || ($role==='admin' && $active===1),'This Super Admin must remain active.');

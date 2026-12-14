@@ -5,26 +5,63 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Campaign portal · Arkentech Solutions</title>
   <link rel="stylesheet" href="portal.css">
+  <script defer src="configuration.js"></script>
   <script defer src="campaigns.js"></script>
   <script defer src="portal.js"></script>
 </head>
 <body>
   <section id="login" aria-labelledby="auth-title" hidden>
+    <div class="login-art" aria-hidden="true">
+      <svg id="crew" viewBox="0 0 600 476" fill="#201c24">
+        <g class="character" data-lean="11">
+          <path fill="#c3132c" d="M143 442V45q0-5 5-5h174q5 0 5 5v397Z"/>
+          <g class="face">
+            <g class="eyes"><circle cx="206" cy="78" r="8" fill="white"/><circle cx="266" cy="78" r="8" fill="white"/>
+              <g class="pupils"><circle cx="206" cy="78" r="4.4"/><circle cx="266" cy="78" r="4.4"/></g>
+            </g>
+            <path d="M232 73h8v38h-8z"/>
+          </g>
+        </g>
+        <g class="character" data-lean="14">
+          <path fill="#211e25" d="M276 442V164q0-6 6-6h112q6 0 6 6v278Z"/>
+          <g class="face">
+            <g class="eyes" fill="white"><circle cx="321" cy="195" r="12"/><circle cx="362" cy="195" r="12"/>
+              <g class="pupils" fill="#211e25"><circle cx="321" cy="195" r="6.5"/><circle cx="362" cy="195" r="6.5"/></g>
+            </g>
+          </g>
+        </g>
+        <g class="character" data-lean="7">
+          <path fill="#fbaab0" d="M366 442V303a66 66 0 0 1 132 0v139Z"/>
+          <g class="face">
+            <g class="eyes"><circle cx="427" cy="280" r="5.5"/></g>
+            <path d="M449 299h78v7h-78z"/>
+          </g>
+        </g>
+        <g class="character" data-lean="5">
+          <path fill="#ff584d" d="M24 442a156 156 0 0 1 312 0Z"/>
+          <g class="face">
+            <g class="eyes"><circle cx="155" cy="374" r="8"/><circle cx="226" cy="374" r="8"/></g>
+            <path id="smile" d="M175 388h31a15.5 15.5 0 0 1-31 0Z"/>
+          </g>
+        </g>
+      </svg>
+    </div>
     <div class="login-box">
+      <svg class="login-spark" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+        <path d="M24 1C27 1 27 17 31 19S47 21 47 24 33 27 30 30 27 47 24 47 21 33 18 30 1 27 1 24 15 21 18 18 21 1 24 1Z"/>
+      </svg>
       <h1 id="auth-title">Sign in</h1>
       <p id="auth-copy"></p>
       <form id="auth" method="post">
         <div id="email-label">
           <label for="login-email">Email address</label>
           <div class="field">
-            <i data-icon="mail"></i>
             <input type="email" name="email" id="login-email" autocomplete="email" placeholder="you@company.com" required>
           </div>
         </div>
         <div id="password-label">
           <label for="password">Password</label>
           <div class="field">
-            <i data-icon="lock"></i>
             <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
             <button type="button" data-action="reveal" aria-label="Show password" data-icon="eyeOff"></button>
           </div>
@@ -40,22 +77,6 @@
       <div class="login-foot">
         <small id="access-help">First time here?</small>
         <button class="text" id="activate" data-auth="activate">Activate your account</button>
-      </div>
-    </div>
-    <div class="panel-streaks" aria-hidden="true"></div>
-    <div class="welcome-copy">
-      <div class="portal-caption">Campaign portal</div>
-      <h2>Welcome to Arkentech</h2>
-      <p>Manage campaigns, track lead delivery and review billing in one workspace.</p>
-    </div>
-    <div class="welcome-note">
-      <svg class="note-surface" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M30 1H388 Q418 1 418 30V38Q418 65 445 65H470Q499 65 499 94V190Q499 219 470 219H30Q1 219 1 190V30Q1 1 30 1Z"/>
-      </svg>
-      <h3>Keep delivery on track</h3>
-      <div class="note-row">
-        <p>Compare delivered leads with your target and see how many are left.</p>
-        <div class="note-icons" aria-hidden="true"><i data-icon="manager"></i><i data-icon="leads"></i><i data-icon="doc"></i></div>
       </div>
     </div>
   </section>

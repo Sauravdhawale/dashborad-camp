@@ -81,7 +81,12 @@ function saveCampaign(PDO $db,array $user,array $in): void {
     $end=dateValue($in,'ends');
     requireThat($end>=$start,'End date must follow the start date.',422);
     $client=value($in,'client',100);
-    $client=runSql($db,'SELECT client FROM campaigns WHERE client=? COLLATE NOCASE LIMIT 1',[$client])->fetchColumn() ?: $client;
+    if (!$old) {
+        $org=runSql($db,"SELECT name,active FROM configuration WHERE kind='client' AND name=?",[$client])->fetch();
+        requireThat(!$org || (bool)$org['active'],'This organisation is archived.',422);
+        if ($org) $client=$org['name'];
+        else runSql($db,"INSERT INTO configuration(kind,name) VALUES('client',?)",[$client]);
+    }
     $target=numberValue($in,'target',1,10000000);
     $fields=[value($in,'name'),$client,value($in,'channel',60),$target,$start,$end,value($in,'notes',1000,true)];
     $access=billingFor($db,$user);
@@ -101,6 +106,11 @@ function saveCampaign(PDO $db,array $user,array $in): void {
     requireThat(!$asset || (filter_var($asset,FILTER_VALIDATE_URL) && preg_match('~^https?://~i',$asset)),'Enter a valid HTTP or HTTPS asset link.',422);
     $qualification=value($in,'qualification',60,(bool)$old);
     $pacing=value($in,'pacing',60,(bool)$old);
+    foreach (['channel'=>$fields[2],'qualification'=>$qualification,'pacing'=>$pacing] as $kind=>$option) {
+        if ($old && $option===($old[$kind]??$prior[$kind]??'')) continue;
+        requireThat((bool)runSql($db,'SELECT 1 FROM configuration WHERE kind=? AND name=? AND active=1',[$kind,$option])->fetchColumn(),
+            'Choose an active '.$kind.' option.',422);
+    }
     if ($old) {
         requireThat($old['client']===$client,'The organisation of an existing campaign cannot change.',422);
         requireThat($target>=$old['delivered']+waiting($db,$id),'Allocation must cover delivered and pending leads.',422);
