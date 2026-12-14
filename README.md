@@ -24,7 +24,7 @@ PHP 8.2+ with SQLite for business records and Supabase Auth for verified email a
 
 ## Workflow
 
-- **Super Admin** can use all five views, issue invoices and purchase orders against a campaign, mark invoices paid, and print documents or save PDF copies. Open the profile at the foot of the sidebar for **Users** and **Configuration**. Only the Super Admin sees the role switcher.
+- **Super Admin** can use all five views, issue invoices and purchase orders against a campaign, mark invoices paid, and print documents or save PDF copies. The sidebar opens **Dashboard**, **Campaigns**, **Users** and **Configuration**, in order. Invoices and purchase orders are tabs under **Campaigns**. Use **Viewing as** to switch role views. Only the Super Admin sees the role switcher and the last two main tabs.
 - **Client Success Manager** and **Campaigns Manager** can create campaigns for a new or existing client, set dates and targets, update status and record deliveries. The client success view groups performance by client. Managers have access to all campaigns.
 - **MIS Team** records incremental deliveries, tracks channel totals and exports delivery totals as CSV. Status is controlled by the managers or Super Admin.
 - **Client** sees only the selected client's campaigns, invoices and purchase orders. Create a campaign before assigning a client account. Use a distinct client name per organization. Campaign notes are visible to that client.
@@ -35,4 +35,4 @@ PHP 8.2+ with SQLite for business records and Supabase Auth for verified email a
 
 Run `php tests/permissions.php` from the repository for in-memory access and accounting checks. Run `php -S 127.0.0.1:8080 -t public` for a local sign-in page. Use HTTPS for email flows and for secure cookies when PORTAL_URL is set.
 
-The repository also includes a separate static demo. Run `node preview/build.mjs` to build `dist/index.html`. Netlify publishes only that directory. The demo has fictional records, accepts no credentials and resets on reload. Open the profile and select **View sign-in design** to preview the animation. Never enter customer data in the demo.
+The repository also includes a separate static demo. Run `node preview/build.mjs` to build `dist/index.html`. Netlify publishes only that directory. The demo has fictional records, accepts no credentials and resets on reload. Append `#login` to the preview URL or open the profile and select **View sign-in design** to preview the animation. Never enter customer data in the demo.

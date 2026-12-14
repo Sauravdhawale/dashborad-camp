@@ -2,6 +2,13 @@
 const byId=id=>document.getElementById(id);
 const escapeText=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const symbols={
+ dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',
+ calendar:'M3 5h18v16H3zM3 10h18M7 3v4M17 3v4',
+ leads:'M3 18l6-7 4 4 8-10M15 5h6v6',
+ live:'M2 12h5l3-8 4 16 3-8h5',
+ refresh:'M4 11a8 8 0 0 1 14-4l2 3m0-6v6h-6M20 13a8 8 0 0 1-14 4l-2-3m0 6v-6h6',
+
  admin:'M12 2 21 6v5q0 7-9 11Q3 18 3 11V6z M8 12l3 3 5-6',
  client:'M4 21v-18h11v18M15 9h5v12M2 21h20M8 7h3M8 11h3M8 15h3',
  mis:'M3 3v18h18M8 16v-6m5 6V5m5 11v-4',
@@ -16,7 +23,7 @@ const symbols={
 };
 const icon=k=>'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+symbols[k]+'"/></svg>';
 const roles={admin:'Super Admin',client:'Client',mis:'MIS Team',success:'Client Success Manager',manager:'Campaigns Manager'};
-const sections={campaigns:'Campaigns',invoices:'Invoices',orders:'Purchase orders',users:'Users',settings:'Configuration'};
+const sections={'':'Dashboard',campaigns:'Campaigns',invoices:'Invoices',orders:'Purchase orders',users:'Users',settings:'Configuration'};
 const amount=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:Number.isInteger(n)?0:2});
 const total=(rows,key)=>rows.reduce((n,c)=>n+Number(c[key]),0);
 const unique=rows=>[...new Set(rows)];
@@ -33,7 +40,7 @@ const note='<label>Notes (optional)<textarea name="notes" rows="2" maxlength="10
 const empty=msg=>'<p class="empty">'+msg+'</p>';
 const dialog=byId('dialog');
 const sample=!!window.samplePortal;
-let state,role,group=null,client='',page='',search='',statusFilter='',authMode='login',recovery='';
+let state,role,chartDays,group=null,client='',page='',search='',statusFilter='',authMode='login',recovery='';
 const admin=()=>role==='admin';
 const manages=()=>['admin','success','manager'].includes(role);
 const has=key=>admin()||state.access[role]?.includes(key);
@@ -63,14 +70,15 @@ async function request(action,body={}){
  return data;
 }
 function signIn(msg=''){
- state=null;dialog.close();dialog.replaceChildren();byId('profile').replaceChildren();byId('modules').replaceChildren();byId('app').hidden=true;byId('main').replaceChildren();byId('login').hidden=false;
+ if(sample&&location.hash!=='#login')history.replaceState(null,'',location.pathname+'#login');
+ state=null;dialog.close();dialog.replaceChildren();byId('profile').replaceChildren();byId('view').replaceChildren();byId('modules').replaceChildren();byId('app').hidden=true;byId('main').replaceChildren();byId('login').hidden=false;
  document.title='Sign in · Arkentech Solutions';
  setAuth('login');byId('auth-message').textContent=msg;
 }
 function setAuth(mode){
  authMode=mode;
  const [title,copy,verb]={
-  login:['Welcome back.','Sign in to your campaign workspace.','Sign in'],
+  login:['Welcome back','Sign in to your campaign workspace.','Sign in'],
   recover:['Reset your password.','Enter your work email to request a reset link.','Send reset link'],
   reset:['Choose a password.','Use at least 10 characters.','Save password'],
   activate:['Activate your account.','Use the email assigned by your Super Admin and a password of at least 10 characters.','Activate account']
@@ -85,19 +93,20 @@ function setAuth(mode){
  byId('activate').textContent=mode==='login'?'Activate your account':'Back to sign in';
  byId('signin').innerHTML=verb+icon('arrow');byId('auth-message').textContent='';
  if(sample){
-  byId('auth-copy').textContent='Design preview · Sign-in requires the PHP server.';
+  byId('auth-copy').textContent='Preview mode. Explore the sample dashboard without signing in.';
   byId('auth').querySelectorAll('input,button').forEach(e=>e.disabled=true);
   byId('activate').hidden=true;byId('sample').hidden=false;
  }
 }
 function activate(data){
  if(!data.user)return signIn('Please sign in again.');
- state=data;role=data.user.role;client=data.user.client;byId('login').hidden=true;byId('app').hidden=false;
+ if(sample&&location.hash)history.replaceState(null,'',location.pathname);
+ state=data;chartDays=data.period;role=data.user.role;client=data.user.client;byId('login').hidden=true;byId('app').hidden=false;
  go('');
 }
 function go(next,filter='',term='',scope=null){
  group=scope;
- dialog.close();page=next;statusFilter=filter;search=term;render();window.scrollTo(0,0);
+ dialog.close();page=next;statusFilter=filter;search=term;render();byId('main').scrollTo(0,0);window.scrollTo(0,0);
 }
 function switchRole(key){
  if(state.user.role!=='admin'&&key!==state.user.role)return;
@@ -108,86 +117,120 @@ function switchRole(key){
  role=key;go('');
 }
 function render(){
- const views=state.user.role==='admin'?Object.keys(roles):[state.user.role];
- byId('modules').innerHTML=views.map(k=>`<button data-action="module" data-id="${k}" aria-pressed="${k===role}">${icon(k)}${roles[k]}</button>`).join('');
+ const navigation=['','campaigns','users','settings'];
+ const active=['invoices','orders'].includes(page)?'campaigns':page;
+ byId('modules').innerHTML=navigation.slice(0,admin()?4:2).map(key=>
+  `<button data-action="list" data-id="${key}" ${key===active?'aria-current="page"':''}>${sections[key]}</button>`).join('');
+ const view=byId('view');
+ view.hidden=state.user.role!=='admin';
+ view.innerHTML='<span><small>Viewing as</small>'+roles[role]+'</span>'+icon('down');
  const initials=state.user.name.trim().split(/\s+/).map(t=>t[0]).slice(0,2).join('');
- byId('profile').innerHTML=`<span class="avatar">${escapeText(initials)}</span><span>${escapeText(state.user.name)}<small>${sample?'Sample workspace':roles[state.user.role]}</small></span>${icon('menu')}`;
- const title=sections[page]||roles[role];
- const subtitle=[sample?'Demo':'Arkentech Solutions',role==='client'?client:'Campaign portal',new Date(state.today+'T12:00:00').toLocaleDateString('en-US',{day:'numeric',month:'long',year:'numeric'})].map(escapeText).join(' · ');
+ byId('profile').innerHTML=`<span class="avatar">${escapeText(initials)}</span><span>${escapeText(state.user.name)}<small>${escapeText(state.user.email)}</small></span>${icon('menu')}`;
  let actions='';
  if(!page||page==='campaigns'){
-  if(manages())actions+=btn('Create campaign','new','plus','','pill primary');
-  if(admin())actions+=btn('New invoice','bill','doc','invoices')+btn('New PO','bill','plus','orders');
   if(role==='mis'||admin())actions+=btn('Export CSV','export','download');
+  if(manages())actions+=btn('Create campaign','new','plus','','pill primary');
  }else if(page==='users')actions=btn('Add user','user','plus','','pill primary');
  else if(admin()&&page!=='settings')actions=btn('Create '+(page==='orders'?'purchase order':'invoice'),'bill','plus',page,'pill primary');
- document.title=title+' · Arkentech Solutions';
- byId('main').innerHTML=`<div class="bar"><div class="row">${page?'<button class="circle" data-action="home" aria-label="Back">'+icon('back')+'</button>':''}<div><h1>${title}</h1><p>${subtitle}</p></div></div><div class="tools">${actions}</div></div>`+
+ const date=new Date(state.today+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const tabs=active==='campaigns'&&(has('orders')||has('invoices'))?
+  '<div class="tabs">'+['campaigns','invoices','orders'].filter(k=>k==='campaigns'||has(k)).map(k=>btn(k==='campaigns'?'All campaigns':sections[k],'list','',k,k===page?'selected':'')).join('')+'</div>':'';
+ const heading=sections[active];
+ document.title=sections[page]+' · Arkentech Solutions';
+ byId('main').innerHTML=`<div class="bar"><div>
+  <div class="row"><h1>${heading}</h1>${sample?'<span class="demo">Demo</span>':''}</div>
+  <p>${icon('calendar')}${date}${role==='client'?' · '+escapeText(client):''}</p>
+ </div><div class="tools">${actions}</div></div>${tabs}`+
  (!page?dashboard():page==='settings'?settings():list());
 }
 function range(n,offset=0){
  return Array.from({length:n},(_,i)=>{const d=new Date(state.today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-offset-n+1+i);return d.toISOString().slice(0,10)});
 }
-function dashboard(){
- const cs=visible(),ds=docs(),live=cs.filter(c=>c.status==='Live'),target=total(cs,'target'),delivered=total(cs,'delivered');
- const inv=ds.filter(d=>kind(d)==='invoices'),po=ds.filter(d=>kind(d)==='orders');
- const outstanding=inv.filter(d=>d.status==='Outstanding');
- const cards=[
-  ['Total campaigns',cs.length,role==='client'?client:unique(cs.map(c=>c.client)).length+' clients','campaigns'],
-  ['Live campaigns',live.length,cs.filter(c=>c.status==='Scheduled').length+' scheduled','campaigns','Live'],
-  ['Leads delivered',delivered.toLocaleString(),(target?Math.round(100*delivered/target):0)+'% of '+target.toLocaleString()+' target','campaigns'],
-  has('invoices')?['Outstanding invoices',amount(outstanding.reduce((sum,d)=>sum+price(d),0)),outstanding.length+' awaiting payment','invoices','Outstanding']:
-  ['Remaining leads',(target-delivered).toLocaleString(),cs.filter(c=>c.status==='Completed').length+' completed','campaigns']
- ];
+function deliveryChart(cs){
  const counts=new Map(),ids=new Set(cs.map(c=>c.id));
  for(const h of state.history)if(ids.has(h.campaign))counts.set(h.date,(counts.get(h.date)||0)+h.leads);
- const series=(n,offset=0)=>range(n,offset).map(d=>counts.get(d)||0);
- const now=series(state.period),previous=series(state.period,state.period),max=Math.max(1,...now,...previous);
- const points=arr=>arr.map((v,i)=>[4+492*i/(arr.length-1),94-82*v/max]);
+ const dates=range(chartDays);
+ const series=days=>days.map(d=>counts.get(d)||0);
+ const now=series(dates),previous=series(range(chartDays,chartDays)),max=Math.max(1,...now,...previous);
+ const step=Math.max(1,Math.ceil(max/4/(max>20?5:1)))*(max>20?5:1);
+ const points=arr=>arr.map((v,i)=>[600*i/(arr.length-1),160-40*v/step]);
  const curve=arr=>points(arr).reduce((a,[x,y],i,pts)=>{if(!i)return 'M'+x+' '+y;const [x0,y0]=pts[i-1],m=(x+x0)/2;return a+' C'+m+' '+y0+' '+m+' '+y+' '+x+' '+y},'');
- const chart=`<svg class="trend" viewBox="0 0 500 104" preserveAspectRatio="none" aria-label="Daily leads delivered over ${state.period} days" role="img">
- ${[14,41,68,95].map(y=>'<path d="M4 '+y+'H496" stroke="#eff0ed"/>').join('')}
- <path d="${curve(previous)}" fill="none" stroke="#8d9089" stroke-width="1.5" stroke-dasharray="4 4"/>
- <path d="${curve(now)}" fill="none" stroke="#204639" stroke-width="2"/><circle cx="496" cy="${points(now).at(-1)[1]}" r="4" fill="#c8ef8a" stroke="#19352a" stroke-width="2"/></svg>`;
- const bars=series(7),peak=Math.max(1,...bars);
+ const sum=arr=>arr.reduce((a,b)=>a+b,0).toLocaleString();
+ const labels=Array.from({length:5},(_,i)=>pretty(dates[Math.round(i*(dates.length-1)/4)]));
+ return `<section class="panel plot"><div class="panel-head"><h2>Lead delivery</h2>
+ <div class="period">${[7,30].map(n=>btn(n+' days','period','',n,chartDays===n?'selected':'')).join('')}</div></div>
+ <div class="legend"><span>Current <b>${sum(now)}</b></span><span>Previous <b>${sum(previous)}</b></span></div>
+ <div class="chart"><div class="y-axis">${[4,3,2,1,0].map(i=>'<span>'+(step*i).toLocaleString()+'</span>').join('')}</div>
+ <div class="graph"><svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Leads delivered in the last ${chartDays} days">
+ <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#cf202f" stop-opacity=".22"/><stop offset="1" stop-color="#cf202f" stop-opacity=".01"/></linearGradient></defs>
+ ${[0,40,80,120,160].map(y=>'<path d="M0 '+y+'H600" stroke="#ececef"/>').join('')}
+ <path d="${curve(now)} L600 160 H0 Z" fill="url(#area)"/>
+ <path d="${curve(previous)}" fill="none" stroke="#b8bac3" stroke-width="1.8" stroke-dasharray="5 5"/>
+ <path d="${curve(now)}" fill="none" stroke="#b61421" stroke-width="2.6"/>
+ <circle cx="600" cy="${points(now).at(-1)[1]}" r="4.5" fill="#b61421" stroke="white" stroke-width="2"/></svg>
+ ${dates.map((d,i)=>`<button data-action="day" data-id="${d}" style="left:${i*100/(dates.length-1)}%;width:${100/(dates.length-1)}%" aria-label="${pretty(d)} · ${now[i]} leads"><span>${pretty(d)} · ${now[i]} leads</span></button>`).join('')}
+ <div class="x-axis">${labels.map(t=>'<span>'+t+'</span>').join('')}</div></div></div></section>`;
+}
+function statusChart(cs){
+ const colors={Live:'#b31422',Scheduled:'#fa9b72',Paused:'#e6bcc0',Completed:'#541625'};
+ let offset=0;
+ const counts=Object.keys(colors).map(status=>{
+  const count=cs.filter(c=>c.status===status).length;
+  const start=offset;
+  offset+=cs.length?count/cs.length*100:0;
+  return {status,count,arc:colors[status]+' '+start+'% '+offset+'%'};
+ });
+ const fill=cs.length?'conic-gradient('+counts.map(c=>c.arc).join(',')+')':'#eeeef1';
+ return `<section class="panel status"><div class="panel-head"><h2>Campaign status</h2>${btn('View all','list','','campaigns','text')}</div>
+ <div class="breakdown"><button class="donut" style="background:${fill}" data-action="list" data-id="campaigns"><span><strong>${cs.length}</strong>Campaigns</span></button>
+ <div class="key">${counts.map(({status,count})=>`<button data-action="list" data-id="campaigns" data-filter="${status}"><i style="background:${colors[status]}"></i>${status}<b>${count}</b></button>`).join('')}</div></div></section>`;
+}
+function dashboard(){
+ const cs=visible(),ds=docs(),target=total(cs,'target'),delivered=total(cs,'delivered');
+ const outstanding=ds.filter(d=>kind(d)==='invoices'&&d.status==='Outstanding');
+ const clientCount=unique(cs.map(c=>c.client)).length;
+ const count=status=>cs.filter(c=>c.status===status).length;
+ const cards=[
+  ['Total campaigns',cs.length,role==='client'?client:'Across '+clientCount+' client'+(clientCount===1?'':'s'),'campaigns','','manager'],
+  ['Live campaigns',count('Live'),count('Scheduled')+' scheduled','campaigns','Live','live'],
+  ['Leads delivered',delivered.toLocaleString(),(target?Math.round(100*delivered/target):0)+'% of '+target.toLocaleString()+' target','campaigns','','leads'],
+  has('invoices')?['Outstanding invoices',amount(outstanding.reduce((sum,d)=>sum+price(d),0)),outstanding.length+' awaiting payment','invoices','Outstanding','doc']:
+  ['Remaining leads',(target-delivered).toLocaleString(),count('Completed')+' completed','campaigns','','mis']
+ ];
+ const stats=cards.map(([title,n,sub,key,f,symbol])=>`<button class="stat" data-action="list" data-id="${key}" data-filter="${f}">
+ <span class="stat-label"><i>${icon(symbol)}</i>${title}</span><strong>${n}</strong><span class="stat-foot">${escapeText(sub)}</span></button>`).join('');
  const grouped=role==='success'||role==='mis',by=role==='mis'?'channel':'client';
- const rollup=unique(cs.map(c=>c[by])).map(k=>{const set=cs.filter(c=>c[by]===k);return `<button class="line" data-action="group" data-id="${escapeText(k)}"><span>${escapeText(k)} · ${set.length} campaigns</span><b>${total(set,'delivered')} / ${total(set,'target')}</b></button>`});
- const ledger=ds.map(d=>`<button class="line" data-action="doc" data-id="${d.id}"><span>${kind(d)==='invoices'?'Invoice':'PO'} · ${escapeText(cs.find(c=>c.id===d.campaign)?.client)} · ${pretty(d.issued)}</span><b class="${d.status==='Paid'?'positive':''}">${amount(price(d))}</b></button>`);
- const progress=cs.map(c=>`<button class="line" data-action="campaign" data-id="${c.id}"><span>${escapeText(c.name)}</span><b>${c.delivered} / ${c.target}</b></button>`);
- const billing=has('orders')||has('invoices');
- const right=grouped?rollup:billing?ledger:progress;
- const title=grouped?(by==='client'?'Client overview':'Delivery by channel'):billing?'Billing activity':'Lead targets';
- const recent=cs.slice(0,4).map(c=>`<button class="line" data-action="campaign" data-id="${c.id}"><span>${escapeText(c.name)} · ${escapeText(c.client)}</span>${badge(c.status)}</button>`).join('');
- const due=ds.filter(d=>d.status!=='Paid').sort((a,b)=>a.due.localeCompare(b.due))[0];
- const upcoming=cs.filter(c=>c.status!=='Completed').sort((a,b)=>a.ends.localeCompare(b.ends))[0];
- return `<section class="stats">${cards.map(([title,n,sub,key,f])=>`<button class="stat" data-action="list" data-id="${key}" data-filter="${f||''}"><span>${title}</span><strong>${n}</strong><span class="stat-foot">${escapeText(sub)}</span></button>`).join('')}</section>
- <div class="panels">
-  <section class="panel"><div class="panel-head"><h2>Lead delivery · ${state.period} days</h2><div class="legend"><i></i>Current<i></i>Previous</div></div>${chart}
-   <div class="panel-head"><h2>Recent campaigns</h2>${btn('View all','list','','campaigns','text')}</div>
-   ${recent||empty(manages()?'Create a campaign to start tracking delivery.':'No campaigns yet.')}</section>
-  <section class="panel"><div class="panel-head"><h2>${title}</h2>${grouped||!billing?'<small>Delivered / target</small>':btn('View all','all-docs','','','text')}</div>
-   ${right.slice(0,5).join('')||empty(grouped||!billing?'No activity yet.':'No documents issued yet.')}
-   <div class="foot"><h3>Campaign status</h3><div class="tags">${['Live','Scheduled','Paused','Completed'].map(s=>`<button data-action="list" data-id="campaigns" data-filter="${s}">${badge(s).replace('</span>',' · '+cs.filter(c=>c.status===s).length+'</span>')}</button>`).join('')}</div>
-   <div class="tools">${btn('Campaigns','list','manager','campaigns')}${has('invoices')?btn('Invoices','list','doc','invoices'):''}${has('orders')?btn('Purchase orders','list','doc','orders'):''}</div></div></section>
-  <section class="panel"><div class="panel-head"><h2>Leads · Last 7 days</h2><b>${bars.reduce((a,b)=>a+b,0).toLocaleString()}</b></div>
-   <div class="bars">${range(7).map((d,i)=>`<button data-action="day" data-id="${d}" title="${pretty(d)} · ${bars[i]} leads"><i style="height:${bars[i]*78/peak}px"></i>${new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})}</button>`).join('')}</div></section>
-  <section class="panel"><div class="panel-head"><h2>${billing?'Documents':'Campaign deadlines'}</h2><small>${billing?ds.length+' issued':cs.length+' campaigns'}</small></div>
-  <div class="tags">${has('invoices')?badge('Paid').replace('</span>',' · '+(inv.length-outstanding.length)+'</span>')+badge('Outstanding').replace('</span>',' · '+outstanding.length+'</span>'):''}${has('orders')?'<span class="badge green">'+po.length+' purchase orders</span>':''}${!billing?badge('Scheduled').replace('</span>',' · '+cs.filter(c=>c.status==='Scheduled').length+'</span>'):''}</div>
-  <div class="foot"><div class="strip">${due?'<span>Next due · '+pretty(due.due)+' · '+amount(price(due))+'</span>'+btn('Open','doc','',due.id,'text'):upcoming?'<span>Ends '+pretty(upcoming.ends)+' · '+escapeText(upcoming.client)+'</span>'+btn('Open','campaign','',upcoming.id,'text'):'No pending deadlines'}</div></div>
-  </section>
- </div>`;
+ const rollup=grouped?`<section class="panel summary"><div class="panel-head"><h2>${by==='client'?'Client overview':'Delivery by channel'}</h2><small>Delivered / target</small></div>${
+  unique(cs.map(c=>c[by])).map(k=>{
+   const set=cs.filter(c=>c[by]===k);
+   return `<button class="line" data-action="group" data-id="${escapeText(k)}"><span>${escapeText(k)} · ${set.length} campaigns</span><b>${total(set,'delivered')} / ${total(set,'target')}</b></button>`;
+  }).join('')||empty('No activity yet.')}</section>`:'';
+ const records=cs.slice(0,5).map(c=>[
+  btn(c.name,'campaign','',c.id,'record'),escapeText(c.client),
+  `<div class="progress"><i><span style="width:${100*c.delivered/c.target}%"></span></i>${c.delivered} / ${c.target}</div>`,
+  pretty(c.ends),badge(c.status),`<button class="open" aria-label="Open ${escapeText(c.name)}" data-action="campaign" data-id="${c.id}">${icon('right')}</button>`
+ ]);
+ const recent=`<section class="panel recent"><div class="panel-head"><h2>Recent campaigns</h2>${btn('View all campaigns','list','arrow','campaigns','text')}</div>
+ ${cs.length?table(['Campaign','Client','Lead delivery','End date','Status',''],records):empty(manages()?'Create your first campaign to start tracking delivery.':'No campaigns yet.')}</section>`;
+ const billing=has('invoices')||has('orders');
+ const next=cs.filter(c=>c.status!=='Completed').sort((a,b)=>a.ends.localeCompare(b.ends)).slice(0,5);
+ const activity=billing?`<section class="panel summary"><div class="panel-head"><h2>Billing activity</h2><div class="tools">
+ ${has('invoices')?btn('Invoices','list','doc','invoices'):''}${has('orders')?btn('Purchase orders','list','doc','orders'):''}</div></div>
+ ${ds.slice(0,5).map(d=>`<button class="line" data-action="doc" data-id="${d.id}"><span>${kind(d)==='invoices'?'Invoice':'PO'} · ${escapeText(cs.find(c=>c.id===d.campaign)?.client)} · ${pretty(d.issued)}</span><b>${amount(price(d))}</b></button>`).join('')||empty('No documents issued yet.')}</section>`:
+ `<section class="panel summary"><h2>Campaign deadlines</h2>${next.map(c=>`<button class="line" data-action="campaign" data-id="${c.id}"><span>${escapeText(c.name)}</span><b>${pretty(c.ends)}</b></button>`).join('')||empty('No pending deadlines.')}</section>`;
+ return `<section class="stats">${stats}</section><div class="panels">${deliveryChart(cs)}${statusChart(cs)}</div>${rollup}${recent}${activity}`;
 }
 function table(headers,rows){
  return rows.length?`<div class="scroll"><table><thead><tr>${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(cells=>'<tr>'+cells.map(text=>'<td>'+text+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`:empty('No matching records.');
 }
 function list(){
  const statuses={campaigns:['Scheduled','Live','Paused','Completed'],users:['Active','Inactive'],invoices:['Outstanding','Paid'],orders:['Issued']}[page];
- return `<section class="panel"><div class="pair">${field('search','Search','search','id="search" placeholder="Name or reference"',search)}${select('filter','Status',{'':'All statuses',...choices(statuses)},statusFilter)}</div><div id="rows">${rows()}</div></section>`;
+ return `<section class="panel"><div class="pair filters">${field('search','Search','search','id="search" placeholder="Name or reference"',search)}${select('filter','Status',{'':'All statuses',...choices(statuses)},statusFilter)}</div><div id="rows">${rows()}</div></section>`;
 }
 function rows(){
  const match=(s,...parts)=>(!statusFilter||statusFilter===s)&&parts.join(' ').toLowerCase().includes(search.trim().toLowerCase());
- if(page==='users')return table(['User','Email','Module','Client','Status'],state.users.filter(u=>match(u.active?'Active':'Inactive',u.name,u.email,roles[u.role],u.client)).map(u=>[btn(u.name,'user','',u.id,'text'),escapeText(u.email),roles[u.role],escapeText(u.client||'—'),badge(u.active?'Active':'Inactive')]));
- if(page==='campaigns')return table(['Campaign','Client','Channel','Delivered','End date','Status'],visible().filter(c=>(!group||c[group.key]===group.value)&&match(c.status,c.name,c.client,c.channel,c.id)).map(c=>[btn(c.name,'campaign','',c.id,'text'),escapeText(c.client),escapeText(c.channel),c.delivered+' / '+c.target,pretty(c.ends),badge(c.status)]));
+ if(page==='users')return table(['User','Email','Role','Client','Status'],state.users.filter(u=>match(u.active?'Active':'Inactive',u.name,u.email,roles[u.role],u.client)).map(u=>[btn(u.name,'user','',u.id,'text'),escapeText(u.email),roles[u.role],escapeText(u.client||'—'),badge(u.active?'Active':'Inactive')]));
+ if(page==='campaigns')return table(['Campaign','Client','Channel','Delivered','End date','Status'],visible().filter(c=>(!group||c[group.key]===group.value)&&match(c.status,c.name,c.client,c.channel,c.id)).map(c=>[btn(c.name,'campaign','',c.id,'record'),escapeText(c.client),escapeText(c.channel),c.delivered+' / '+c.target,pretty(c.ends),badge(c.status)]));
  const cs=visible();
  return table(['Reference','Client','Campaign','Total','Due date','Status'],docs().filter(d=>kind(d)===page).flatMap(d=>{
   const c=cs.find(c=>c.id===d.campaign);
@@ -195,7 +238,7 @@ function rows(){
  }));
 }
 function settings(){
- return '<section class="panel">'+form('settings',table(['Module','Invoices','Purchase orders'],Object.keys(roles).map(k=>[roles[k],...['invoices','orders'].map(t=>`<input type="checkbox" aria-label="${roles[k]} ${t}" name="${k}-${t}" ${k==='admin'?'checked disabled':state.access[k].includes(t)?'checked':''}>`)]))+
+ return '<section class="panel"><h2>Billing access</h2><p class="hint">Choose which documents each role can view.</p>'+form('settings',table(['Role','Invoices','Purchase orders'],Object.keys(roles).map(k=>[roles[k],...['invoices','orders'].map(t=>`<input type="checkbox" aria-label="${roles[k]} ${t}" name="${k}-${t}" ${k==='admin'?'checked disabled':state.access[k].includes(t)?'checked':''}>`)]))+
  select('period','Reporting period',{7:'Last 7 days',30:'Last 30 days'},String(state.period))+'<small>Only Super Admin can create billing documents and manage user access.</small>','Save configuration')+'</section>';
 }
 const hiddenId=id=>`<input type="hidden" name="id" value="${escapeText(id)}">`;
@@ -238,7 +281,7 @@ function userForm(id){
  const locked=u&&(u.id==='admin'||u.id===state.user.id);
  const selected=u?.role||'client';
  popup(u?'Edit user':'Add user',form('member',hiddenId(id||'')+field('name','Full name','text','maxlength="80"',u?.name)+field('email','Work email','email',u?'readonly':'',u?.email)+
- select('role','Module',locked?{admin:roles.admin}:roles,selected)+
+ select('role','Role',locked?{admin:roles.admin}:roles,selected)+
  '<div id="client-choice">'+select('client','Client',{'':'Select client',...choices(clients())},u?.client)+'</div>'+
  select('active','Account status',locked?{1:'Active'}:{1:'Active',0:'Inactive'},String(u?.active??1))+
  '<small>Assign access here. The user activates their email on the sign-in page. No email is sent by this form.</small>','Save user'));
@@ -256,19 +299,21 @@ function report(){
 function motion(still){document.body.classList.toggle('still',still);byId('motion').textContent=still?'Play motion':'Pause motion'}
 function profile(){
  popup(state.user.name,'<small>'+escapeText(state.user.email)+'</small>'+
- (admin()?btn('Users','list','success','users','line')+btn('Configuration','list','settings','settings','line'):'')+
- btn('Refresh records','refresh','mis','','line')+btn(sample?'View sign-in design':'Sign out','logout','arrow','','line'));
+ btn('Refresh records','refresh','refresh','','line')+btn(sample?'View sign-in design':'Sign out','logout','arrow','','line'));
+}
+function views(){
+ if(state.user.role==='admin')popup('View as',Object.keys(roles).map(k=>btn(roles[k],'module',k,k,'line'+(role===k?' current':''))).join(''));
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  const {action,id,filter,auth}=b.dataset;
  if(auth){recovery='';return setAuth(auth)}
  const actions={
+  views,period:()=>{chartDays=Number(id);render()},
   motion:()=>motion(!document.body.classList.contains('still')),
   reveal:()=>{const p=byId('password');p.type=p.type==='password'?'text':'password';b.setAttribute('aria-label',p.type==='text'?'Hide password':'Show password')},
   close:()=>dialog.close(),sample:async()=>activate(await request('load')),home:()=>go(''),module:()=>switchRole(id),
   client:()=>{role='client';client=id;go('')},list:()=>go(id,filter),group:()=>go('campaigns','',id,{key:role==='mis'?'channel':'client',value:id}),
-  'all-docs':()=>popup('Billing activity',docs().map(d=>btn(d.id+' · '+amount(price(d)),'doc','doc',d.id,'line')).join('')||empty('No billing documents yet.')),
   campaign:()=>campaign(id),new:newCampaign,invoice:()=>billing('invoices',id),order:()=>billing('orders',id),bill:()=>billing(id),doc:()=>documentDetail(id),user:()=>userForm(id),
   print:()=>window.print(),export:report,profile,refresh:async()=>activate(await request('load')),
   logout:async()=>{if(!sample)await request('logout');signIn()},
@@ -303,7 +348,7 @@ document.addEventListener('submit',async e=>{
   }
   const result=await request(action,inData);
   if(result.user.role!==state.user.role || result.user.client!==state.user.client)return activate(result);
-  state=result;
+  state=result;if(action==='settings')chartDays=result.period;
   dialog.close();
   if(action==='campaign')go('campaigns');else if(action==='document')go(inData.kind);else if(action==='member')go('users');else render();
   toast(({campaign:'Campaign created',document:'Document created',member:'User saved',progress:'Progress saved',paid:'Invoice marked paid',settings:'Settings saved'})[action]);
@@ -311,10 +356,12 @@ document.addEventListener('submit',async e=>{
  finally{submit.disabled=false}
 });
 async function start(){
+ byId('threads').innerHTML=Array.from({length:40},(_,i)=>`<path d="M-120 ${262+7*i} C165 ${-60+14*i} 400 ${770-8*i} 960 ${20+10*i}" opacity="${0.6-i*.012}"/>`).join('');
  document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
  motion(matchMedia('(prefers-reduced-motion: reduce)').matches);
  const hash=new URLSearchParams(location.hash.slice(1));
- if(location.hash)history.replaceState(null,'',location.pathname);
+ if(location.hash&&!(sample&&hash.has('login')))history.replaceState(null,'',location.pathname);
+ if(sample&&hash.has('login'))return signIn();
  if(!sample&&hash.get('type')==='recovery'&&hash.get('access_token')){
   recovery=hash.get('access_token');signIn();setAuth('reset');return;
  }
