@@ -93,7 +93,7 @@ function setAuth(mode){
  byId('activate').textContent=mode==='login'?'Activate your account':'Back to sign in';
  byId('signin').innerHTML=verb+icon('arrow');byId('auth-message').textContent='';
  if(sample){
-  byId('auth-copy').textContent='Preview mode. Explore the sample dashboard without signing in.';
+  byId('auth-copy').textContent='Preview mode. No sign-in required.';
   byId('auth').querySelectorAll('input,button').forEach(e=>e.disabled=true);
   byId('activate').hidden=true;byId('sample').hidden=false;
  }
