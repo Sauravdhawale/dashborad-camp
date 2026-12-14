@@ -12,26 +12,15 @@
 <body>
   <section id="login" aria-labelledby="auth-title" hidden>
     <div class="login-art" aria-hidden="true">
-      <svg class="login-landscape" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="dawn" x1="0" y1="0" x2="1" y2="0">
-            <stop stop-color="#ffc7c9"/><stop offset=".6" stop-color="#ffefea"/><stop offset="1" stop-color="#ffb0b7"/>
-          </linearGradient>
-          <linearGradient id="hills" x1="0" y1="0" x2=".85" y2="1">
-            <stop stop-color="#ff9998"/><stop offset="1" stop-color="#ffe2de"/>
-          </linearGradient>
-          <path id="ridge" d="M-10 612C211 552 338 809 573 666S754 514 820 516"/>
-        </defs>
-        <path fill="url(#dawn)" opacity=".74" d="M0 453C140 421 246 606 468 587S684 410 800 402V800H0Z"/>
-        <path fill="url(#hills)" opacity=".54" d="M0 530C230 506 306 723 531 643S732 530 800 552V800H0Z"/>
-        <path fill="url(#dawn)" d="M-10 612C211 552 338 809 573 666S754 514 820 516V800H-10Z"/>
-        <g fill="none" stroke="#fff" stroke-width="1.2" opacity=".62">
-          <use href="#ridge"/><use href="#ridge" y="12"/><use href="#ridge" y="24"/>
-          <use href="#ridge" y="36"/><use href="#ridge" y="48"/><use href="#ridge" y="60"/>
-        </g>
-      </svg>
       <svg id="crew" viewBox="-24 0 600 476" fill="#201c24">
         <defs>
+          <linearGradient id="sunrise" x1=".32" y1="0" x2=".56" y2="1">
+            <stop stop-color="#ffc7bd"/><stop offset=".57" stop-color="#ffded3"/><stop offset="1" stop-color="#fff6ee" stop-opacity=".12"/>
+          </linearGradient>
+          <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+            <stop stop-color="#fff"/><stop offset="1" stop-color="#fffaf5" stop-opacity=".6"/>
+          </linearGradient>
+          <path id="puff" fill="url(#cloud)" d="M0 45a22 22 0 0 1 28-21A34 34 0 0 1 94 28a23 23 0 0 1 32 17Z"/>
           <linearGradient id="berry" x1="0" y1="0" x2=".7" y2="1">
             <stop stop-color="#df213a"/><stop offset="1" stop-color="#a30721"/>
           </linearGradient>
@@ -44,12 +33,27 @@
           <radialGradient id="ground"><stop stop-color="#63102c" stop-opacity=".22"/><stop offset="1" stop-color="#63102c" stop-opacity="0"/></radialGradient>
           <path id="glint" d="M0-18Q2-2 16 0Q2 2 0 18Q-2 2-16 0Q-2-2 0-18"/>
         </defs>
+        <!-- The backdrop shares the crew's coordinates so it scales with the figures. -->
+        <g class="sky">
+          <path d="M-42 445V285a311 311 0 0 1 622 0v160Z" fill="url(#sunrise)"/>
+          <path d="M-64 359v-74a333 333 0 0 1 666 0v35" fill="none" stroke="#f7a197" stroke-opacity=".52" stroke-width="1.2"/>
+          <use href="#puff" transform="translate(-100 99) scale(1.25)"/>
+          <use href="#puff" transform="translate(506 135) scale(.86)"/>
+          <path d="M-129 265C-20 311 140 194 99 155C58 118 37 248 204 213C323 188 428 81 408 46C392 18 333 84 398 89Q439 92 494 29"
+                fill="none" stroke="#c5434c" stroke-opacity=".63" stroke-width="2.3" stroke-linecap="round" stroke-dasharray="6 9"/>
+          <g transform="translate(469 2) rotate(-12)">
+            <path fill="#ae0e25" d="M-11 1 79-16 31 44 19 19Z"/>
+            <path fill="#fd6658" d="M-11 1 79-16 19 19Z"/>
+            <path fill="#e62539" d="M30 24 79-16 52 53Z"/>
+            <path fill="#ffb4a1" d="M19 19 79-16 30 24 31 44Z"/>
+          </g>
+        </g>
         <ellipse cx="262" cy="445" rx="306" ry="19" fill="url(#ground)"/>
         <g class="glints" fill="#df354a">
-          <use href="#glint" x="39" y="188"/>
-          <use href="#glint" transform="translate(65 166) scale(.48)" fill="#ff857d"/>
-          <use href="#glint" transform="translate(479 90) scale(.83)" fill="#ff837e"/>
-          <use href="#glint" transform="translate(511 112) scale(.42)"/>
+          <use href="#glint" x="0" y="207"/>
+          <use href="#glint" transform="translate(20 191) scale(.48)" fill="#ff857d"/>
+          <use href="#glint" transform="translate(490 193) scale(.83)" fill="#ff837e"/>
+          <use href="#glint" transform="translate(512 210) scale(.42)"/>
         </g>
         <g class="character" data-lean="11">
           <path fill="url(#berry)" d="M143 442V45q0-5 5-5h174q5 0 5 5v397Z"/>
