@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Campaign portal · Arkentech Solutions</title>
+  <link rel="stylesheet" href="portal.css">
+  <script defer src="portal.js"></script>
+</head>
+<body>
+  <section id="login" hidden>
+    <div class="welcome">
+      <div class="login-box">
+        <img class="brand" src="assets/arkentech-solutions.svg" alt="Arkentech Solutions">
+        <div class="eyebrow">Campaign portal</div>
+        <h1 id="auth-title">Welcome back.</h1>
+        <p id="auth-copy">Sign in to your campaign workspace.</p>
+        <form id="auth" method="post">
+          <label id="email-label">Work email<span class="field"><i data-icon="mail"></i><input type="email" name="email" autocomplete="email" placeholder="you@company.com" required></span></label>
+          <label id="password-label">Password<span class="field"><i data-icon="lock"></i><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter password"><button type="button" data-action="reveal" aria-label="Show password" data-icon="eye"></button></span></label>
+          <button id="forgot" type="button" class="text" data-auth="recover">Forgot password?</button>
+          <small role="status" id="auth-message"></small>
+          <button id="signin" class="pill">Sign in</button>
+        </form>
+        <button class="text" id="activate" data-auth="activate">Activate your account</button>
+        <small>Need access? Contact your Super Admin.</small>
+        <button class="pill" hidden id="sample" data-action="sample">Explore sample dashboard</button>
+      </div>
+    </div>
+    <div class="hero">
+      <svg viewBox="0 0 720 680" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="sweep" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#fd6850" stop-opacity=".05"/><stop offset="1" stop-color="#ff605d" stop-opacity=".64"/></linearGradient>
+          <linearGradient id="base"><stop stop-color="#f5584c" stop-opacity=".76"/><stop offset="1" stop-color="#ff9286" stop-opacity=".18"/></linearGradient>
+        </defs>
+        <path class="silk" d="M-120 500 C80 363 246 886 389 409 S612 59 850 152 L835 523 C619 287 536 238 448 534 S118 627 -120 672Z" fill="url(#sweep)"/>
+        <g class="threads" fill="none" stroke="#ffada1" stroke-width="1" opacity=".35">
+          <path id="strand" d="M-100 530 C115 350 255 896 396 404 S630 128 840 182"/>
+          <use href="#strand" y="16"/><use href="#strand" y="32"/><use href="#strand" y="48"/>
+        </g>
+        <path class="lower" d="M-110 565 C120 742 292 306 505 562 S715 596 870 609 L870 840 H-110Z" fill="url(#base)" stroke="#ff9880" stroke-opacity=".5" stroke-width="2"/>
+      </svg>
+      <div class="tagline">
+        <div class="eyebrow">Arkentech Solutions</div>
+        <h2>Your clients.<br>Your campaigns.<br><span>One workspace.</span></h2>
+        <p>Track lead delivery, review performance<br>and manage billing in one place.</p>
+        <div class="tags"><span>Campaigns</span><span>Delivery</span><span>Billing</span></div>
+      </div>
+      <button id="motion" data-action="motion">Pause motion</button>
+    </div>
+  </section>
+  <div id="app" hidden>
+    <aside id="rail">
+      <img class="brand" src="assets/arkentech-solutions.svg" alt="Arkentech Solutions">
+      <div class="rail-title">Modules</div>
+      <nav id="modules" aria-label="Modules"></nav>
+      <button id="profile" data-action="profile"></button>
+    </aside>
+    <main id="main"></main>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" role="status"></div>
+  <noscript>Enable JavaScript to use the campaign portal.</noscript>
+</body>
+</html>

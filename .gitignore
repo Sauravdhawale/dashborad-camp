@@ -1,0 +1,5 @@
+/var/
+/config.local.php
+.env*
+*.sqlite*
+/dist/

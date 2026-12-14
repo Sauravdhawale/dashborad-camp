@@ -1,0 +1,10 @@
+# Static sample data only. The PHP app must run on a PHP host.
+[build]
+command = "node preview/build.mjs"
+publish = "dist"
+[[headers]]
+for = "/*"
+[headers.values]
+X-Content-Type-Options = "nosniff"
+Referrer-Policy = "no-referrer"
+Content-Security-Policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
