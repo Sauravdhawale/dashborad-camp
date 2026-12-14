@@ -2,6 +2,8 @@
 const byId=id=>document.getElementById(id);
 const escapeText=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const symbols={
+ enter:'M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5',
+ eyeOff:'M3 3l18 18M9.5 5.4C15 4 20 8 22 12l-2.5 3.3M6 6.7Q3 9 2 12q8 12 16 5M10 10a3 3 0 0 0 4 4',
  dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',
  calendar:'M3 5h18v16H3zM3 10h18M7 3v4M17 3v4',
@@ -73,12 +75,12 @@ function signIn(msg=''){
  if(sample&&location.hash!=='#login')history.replaceState(null,'',location.pathname+'#login');
  state=null;dialog.close();dialog.replaceChildren();byId('profile').replaceChildren();byId('view').replaceChildren();byId('modules').replaceChildren();byId('app').hidden=true;byId('main').replaceChildren();byId('login').hidden=false;
  document.title='Sign in · Arkentech Solutions';
- previewTrend(30);setAuth('login');byId('auth-message').textContent=msg;
+ setAuth('login');byId('auth-message').textContent=msg;
 }
 function setAuth(mode){
  authMode=mode;
  const [title,copy,verb]={
-  login:['Welcome back','Sign in to your campaign workspace.','Sign in'],
+  login:['Sign in with email','Access your campaigns, reports and billing in one workspace.','Sign in'],
   recover:['Reset your password.','Enter your work email to request a reset link.','Send reset link'],
   reset:['Choose a password.','Use at least 10 characters.','Save password'],
   activate:['Activate your account.','Use the email assigned by your Super Admin and a password of at least 10 characters.','Activate account']
@@ -92,13 +94,14 @@ function setAuth(mode){
  byId('forgot').hidden=mode!=='login';
  byId('activate').dataset.auth=mode==='login'?'activate':'login';
  byId('activate').textContent=mode==='login'?'Activate your account':'Back to sign in';
- byId('signin').innerHTML=verb+icon('arrow');byId('auth-message').textContent='';
+ const toggle=byId('password-label').querySelector('button');
+ toggle.setAttribute('aria-label','Show password');
+ toggle.innerHTML=icon('eyeOff');
+ byId('access-help').hidden=mode!=='login';
+ byId('signin').textContent=verb;byId('auth-message').textContent='';
  if(sample){
-  byId('auth-copy').textContent='Explore a sample campaign workspace.';
   byId('forgot').hidden=byId('signin').hidden=true;
   byId('access-help').textContent='Demo only. No sign-in required.';
-  byId('auth').elements.email.placeholder='admin@example.com';
-  byId('password').placeholder='••••••••••••';
   byId('auth').querySelectorAll('input,button').forEach(e=>e.disabled=true);
   byId('activate').hidden=true;byId('sample').hidden=false;
  }
@@ -106,7 +109,6 @@ function setAuth(mode){
 function activate(data){
  if(!data.user)return signIn('Please sign in again.');
  if(sample&&location.hash)history.replaceState(null,'',location.pathname);
- clearInterval(previewTrend.timer);
  state=data;chartDays=data.period;role=data.user.role;client=data.user.client;byId('login').hidden=true;byId('app').hidden=false;
  go('');
 }
@@ -302,60 +304,6 @@ function report(){
  const csv=rows.map(row=>row.map(x=>'"'+(/^[\s]*[=+@-]/.test(x)?"'":'')+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Delivery-'+state.today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
-// Public illustration. Never request workspace records before a verified login.
-const illustration=[18,23,21,27,19,24,28,32,28,30,38,39,32,34,28,35,43,47,42,50,39,38,41,46,44,52,56,48,54,62];
-function previewTrend(days){
- const values=illustration.slice(-days);
- const sum=values.reduce((a,b)=>a+b,0);
- const baseline=days===7?illustration.slice(-14,-7).reduce((a,b)=>a+b,0):928;
- byId('trend-value').textContent=sum.toLocaleString('en-US');
- byId('trend-growth').textContent='↗ '+Math.round(100*(sum/baseline-1))+'%';
- byId('trend-growth').title='Compared with the previous '+days+' days';
- document.querySelectorAll('[data-action="trend"]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.id)===days)));
- const points=values.map((v,i)=>[600*i/(days-1),170-v*2.35]);
- const line=points.reduce((path,[x,y],i)=>{
-  if(!i)return 'M'+x+' '+y;
-  const [lastX,lastY]=points[i-1],dx=(x-lastX)*.45;
-  return path+' C'+(lastX+dx)+' '+lastY+' '+(x-dx)+' '+y+' '+x+' '+y;
- },'');
- const ticks=days===7?[0,1,2,3,4,5,6]:[0,5,10,15,20,25,29];
- byId('trend-graphic').innerHTML=`
-  <svg viewBox="0 0 600 174" preserveAspectRatio="none" role="img" aria-label="Illustrative lead totals over ${days} days, up from ${values[0]} to ${values.at(-1)} per day">
-    <defs>
-      <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-        <stop stop-color="#ff485e" stop-opacity=".42"/><stop offset="1" stop-color="#fc243f" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="trendLine"><stop stop-color="#ed243f"/><stop offset="1" stop-color="#ff827e"/></linearGradient>
-    </defs>
-    <path d="M0 20H600 M0 70H600 M0 120H600 M0 170H600" stroke="#ffffff18" stroke-dasharray="4 6"/>
-    <path class="demo-area" d="${line} V170 H0 Z" fill="url(#trendFill)"/>
-    <path class="demo-line" d="${line}" fill="none" stroke="url(#trendLine)" stroke-width="3" vector-effect="non-scaling-stroke"/>
-  </svg>
-  <div class="trend-days">${ticks.map(i=>'<span>Day '+(i+1)+'</span>').join('')}</div>
-  <div class="tracker" aria-hidden="true"><span></span></div>`;
- const marker=byId('trend-graphic').querySelector('.tracker');
- const move=i=>{
-  marker.dataset.edge=points[i][0]<54?'left':points[i][0]>546?'right':'';
-  marker.style.left=points[i][0]/6+'%';
-  marker.style.top=points[i][1]/1.74+'%';
-  marker.querySelector('span').textContent=values[i]+' leads';
- };
- let i=days===7?4:17;
- move(i);
- const plot=byId('trend-graphic');
- plot.onpointermove=e=>{
-  const bounds=plot.getBoundingClientRect();
-  i=Math.min(days-1,Math.max(0,Math.round((e.clientX-bounds.left)*(days-1)/bounds.width)));
-  move(i);
- };
- clearInterval(previewTrend.timer);
- previewTrend.timer=setInterval(()=>{
-  if(document.hidden||plot.matches(':hover')||document.body.classList.contains('still'))return;
-  i=i>=days-3?2:i+1;
-  move(i);
- },2450);
-}
-function motion(still){document.body.classList.toggle('still',still);byId('motion').textContent=still?'Play motion':'Pause motion'}
 function profile(){
  popup(state.user.name,'<small>'+escapeText(state.user.email)+'</small>'+
  btn('Refresh records','refresh','refresh','','line')+btn(sample?'View sign-in design':'Sign out','logout','arrow','','line'));
@@ -368,9 +316,8 @@ document.addEventListener('click',async e=>{
  const {action,id,filter,auth}=b.dataset;
  if(auth){recovery='';return setAuth(auth)}
  const actions={
-  views,trend:()=>previewTrend(Number(id)),period:()=>{chartDays=Number(id);render()},
-  motion:()=>motion(!document.body.classList.contains('still')),
-  reveal:()=>{const p=byId('password');p.type=p.type==='password'?'text':'password';b.setAttribute('aria-label',p.type==='text'?'Hide password':'Show password')},
+  views,period:()=>{chartDays=Number(id);render()},
+  reveal:()=>{const p=byId('password');p.type=p.type==='password'?'text':'password';b.innerHTML=icon(p.type==='text'?'eye':'eyeOff');b.setAttribute('aria-label',p.type==='text'?'Hide password':'Show password')},
   close:()=>dialog.close(),sample:async()=>activate(await request('load')),home:()=>go(''),module:()=>switchRole(id),
   client:()=>{role='client';client=id;go('')},list:()=>go(id,filter),group:()=>go('campaigns','',id,{key:role==='mis'?'channel':'client',value:id}),
   campaign:()=>campaign(id),new:newCampaign,invoice:()=>billing('invoices',id),order:()=>billing('orders',id),bill:()=>billing(id),doc:()=>documentDetail(id),user:()=>userForm(id),
@@ -416,7 +363,6 @@ document.addEventListener('submit',async e=>{
 });
 async function start(){
  document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
- motion(matchMedia('(prefers-reduced-motion: reduce)').matches);
  const hash=new URLSearchParams(location.hash.slice(1));
  if(location.hash&&!(sample&&hash.has('login')))history.replaceState(null,'',location.pathname);
  if(sample&&hash.has('login'))return signIn();
