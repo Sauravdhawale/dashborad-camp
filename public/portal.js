@@ -135,10 +135,12 @@ function setAuth(mode){
  toggle.setAttribute('aria-label','Show password');
  toggle.innerHTML=icon('eyeOff');
  byId('access-help').hidden=mode!=='login';
- byId('signin').textContent=verb;byId('auth-message').textContent='';
+ byId('signin-label').textContent=verb;byId('auth-message').textContent='';
  if(sample){
   byId('login-options').hidden=byId('signin').hidden=true;
-  byId('access-help').textContent='Demo only. No sign-in required.';
+  byId('access-help').textContent='Sample data only. No sign-in required.';
+  byId('login-email').placeholder='admin@example.com';
+  byId('password').placeholder='••••••••••';
   byId('login-email').readOnly=byId('password').readOnly=true;
   byId('auth').querySelectorAll('button').forEach(e=>e.disabled=true);
   byId('activate').hidden=true;byId('sample').hidden=false;
@@ -445,7 +447,7 @@ function setupLoginArt(){
   const rect=crew.getBoundingClientRect();
   const clamp=x=>Math.min(1,Math.max(-1,x));
   const follow=pointer&&!reduced.matches;
-  const x=reduced.matches?0:secret?-.72:follow?clamp((pointer.x-rect.left-rect.width*.48)/(rect.width*.74)):0;
+  const x=reduced.matches?0:secret?-.72:follow?clamp((pointer.x-rect.left-rect.width*.46)/(rect.width*.72)):0;
   const y=secret||!follow?0:clamp((pointer.y-rect.top-rect.height*.45)/rect.height);
   for(const {el,face,pupils,angle} of figures){
    el.style.transform='skewX('+(-x*angle)+'deg)';
@@ -455,12 +457,16 @@ function setupLoginArt(){
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
  function reset(){pointer=null;schedule()}
- login.addEventListener('pointermove',e=>{pointer={x:e.clientX,y:e.clientY};schedule()});
+ function track(e){pointer={x:e.clientX,y:e.clientY};schedule()}
+ login.addEventListener('pointermove',track);
+ login.addEventListener('pointerdown',track);
+ login.addEventListener('pointerup',e=>{if(e.pointerType==='touch')reset()});
  login.addEventListener('pointerleave',reset);
  login.addEventListener('pointercancel',reset);
  login.addEventListener('focusin',schedule);
  login.addEventListener('focusout',schedule);
  login.addEventListener('click',schedule);
+ window.addEventListener('blur',reset);
  reduced.addEventListener('change',reset);
 }
 setupLoginArt();
